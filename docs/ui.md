@@ -78,6 +78,8 @@ Select text and choose **Link** to insert, edit or remove a web link. **Page lin
 
 Open **History** and select **From** and **To** to compare two revisions. The URL remembers which versions you picked and whether you chose **Line** or **Inline**. **Attribution** shows the earliest saved version containing each paragraph. **View revision** jumps to that entry in the history.
 
+Comparisons preserve indentation in code blocks. Large rewrites appear as one removed block and one added block. If the two versions exceed 256,000 characters of HTML combined, History asks you to choose shorter versions.
+
 In **Graph**, use **Filters** to narrow the graph to a space. **List view** provides keyboard access to the same pages. On touchscreens, tap a dot to see its title and tap again to open the page.
 
 Keep reusable controls in [primitives.css](../src/styles/primitives.css) and shared colors in [tokens.css](../src/styles/tokens.css). Find the styles for each part of Folio in [the Folio directory](../src/styles/folio/).

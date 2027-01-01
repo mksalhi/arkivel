@@ -1,4 +1,3 @@
-import { diff, type DiffEntry } from "node:util";
 import { ArrowRight, Files } from "lucide-react";
 import { ArticleWorkflowShell } from "@/components/ArticleWorkflowShell";
 import { EmptyState, LinkButton } from "@/components/ui";
@@ -6,7 +5,8 @@ import { notFound } from "next/navigation";
 import { articleVisibilityFilter } from "@/lib/article-visibility";
 import { isAdmin } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { formatDate, revisionText } from "@/lib/utils";
+import { compareRevisions } from "@/lib/revision-diff";
+import { formatDate } from "@/lib/utils";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -39,7 +39,7 @@ export default async function DiffPage({ params, searchParams }: Props) {
   const before = version(from);
   const after = version(to);
   const inline = mode === "inline";
-  const changes = compare(before.text, after.text, inline);
+  const changes = compareRevisions(before.text, after.text, inline);
   const path = `/articles/${encodeURIComponent(slug)}/diff`;
   return (
     <ArticleWorkflowShell
@@ -47,14 +47,16 @@ export default async function DiffPage({ params, searchParams }: Props) {
       slug={slug}
       title="Compare revisions"
       description={<span className="flex flex-wrap items-center gap-2">{before.label}<ArrowRight size={16} aria-label="to" />{after.label}</span>}
-      actions={changes.length > 0 && (
+      actions={changes && changes.length > 0 && (
         <nav className="revision-modes" aria-label="Compare by">
           <LinkButton href={{ pathname: path, query: { from, to } }} scroll={false} aria-current={!inline && "page"}>Line</LinkButton>
           <LinkButton href={{ pathname: path, query: { from, to, mode: "inline" } }} scroll={false} aria-current={inline && "page"}>Inline</LinkButton>
         </nav>
       )}
     >
-      {!changes.length ? (
+      {changes === null ? (
+        <EmptyState icon={<Files />} title="Revisions too large to compare" description="Choose two shorter versions in the revision history." />
+      ) : !changes.length ? (
         <EmptyState icon={<Files />} title="No text changes" description="Choose different versions in the revision history to compare." />
       ) : inline ? (
         <div className="revision-comparison revision-prose border border-border p-4 whitespace-pre-wrap">
@@ -76,19 +78,4 @@ export default async function DiffPage({ params, searchParams }: Props) {
       )}
     </ArticleWorkflowShell>
   );
-}
-
-function compare(before: string, after: string, inline: boolean) {
-  const a = revisionText(before);
-  const b = revisionText(after);
-  if (a === b) return [];
-  if (!inline) return diff(a.split("\n"), b.split("\n"));
-
-  const words: DiffEntry[] = [];
-  for (const [op, text] of diff(a.split(/(\s+)/), b.split(/(\s+)/))) {
-    const previous = words.at(-1);
-    if (previous?.[0] === op) previous[1] += text;
-    else words.push([op, text]);
-  }
-  return words;
 }
