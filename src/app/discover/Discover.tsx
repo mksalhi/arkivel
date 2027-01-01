@@ -2,9 +2,10 @@
 
 import { useAdmin } from "@/components/AdminContext";
 import Link from "next/link";
+import { Film, Search, Tv } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { useToast } from "@/components/Toast";
-import { Button, EmptyState, Input, Page, PageHeader } from "@/components/ui";
+import { Button, EmptyState, Input, Page, PageHeader, jacketFor } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import type { MediaSearchHit } from "@/modules/media/types";
 
@@ -17,6 +18,7 @@ export default function Discover({ canSave, live }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<MediaSearchHit[]>([]);
   const [hasWatchlist, setHasWatchlist] = useState(true);
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export default function Discover({ canSave, live }: Props) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [query]);
+  }, [query, retry]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,24 +71,25 @@ export default function Discover({ canSave, live }: Props) {
   }
 
   return (
-    <Page trail={[TRAIL_ROOTS.library, { label: "discover" }]} width="wide">
+    <Page trail={[TRAIL_ROOTS.library, { label: "Discover" }]} className="discover-page">
       <PageHeader
-        title="discover"
-        description={live ? "search films and series, then save them to the watchlist." : "search the starter catalogue, then save titles to the watchlist. a tmdb key unlocks everything else."}
+        title="Discover"
+        description={live ? "Find films and series in TMDB." : "Browse the starter catalogue of films and series."}
       />
 
-      <form onSubmit={submit} role="search" className="flex gap-2">
+      <form onSubmit={submit} role="search" className="ui-search-form">
         <label htmlFor="discover-query" className="sr-only">search films and series</label>
+        <Search size={18} aria-hidden />
         <Input
           id="discover-query"
           type="search"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="a title, a genre, or a mood…"
+          placeholder="Title, genre or mood"
           autoComplete="off"
           className="min-w-0 flex-1"
         />
-        <Button type="submit" variant="primary">search</Button>
+        <Button type="submit" variant="primary">Search</Button>
       </form>
 
       {!hasWatchlist && (
@@ -96,7 +99,7 @@ export default function Discover({ canSave, live }: Props) {
       )}
 
       {error ? (
-        <EmptyState title={error} actions={<Button onClick={() => setQuery((current) => current + "")}>retry</Button>} />
+        <EmptyState title={error} actions={<Button onClick={() => setRetry(value => value + 1)}>retry</Button>} />
       ) : loading ? (
         <p className="ui-muted" role="status">searching…</p>
       ) : results.length === 0 ? (
@@ -110,13 +113,17 @@ export default function Discover({ canSave, live }: Props) {
           {results.map((hit) => {
             const key = `${hit.media}:${hit.id}`;
             const saved = Boolean(hit.savedItemId);
+            const { paper, ink } = jacketFor(key);
+            const Icon = hit.media === "series" ? Tv : Film;
             return (
               <li key={key} className="media-card">
                 <div className="media-poster">
-                  {hit.poster ? (
-                    <img src={hit.poster} alt="" loading="lazy" width={342} height={513} />
-                  ) : (
-                    <span className="media-poster-fallback" aria-hidden="true">no artwork</span>
+                  <span className="media-poster-fallback" aria-hidden style={{ backgroundColor: paper, color: ink }}>
+                    <Icon size={28} />{hit.title}
+                  </span>
+                  {hit.poster && (
+                    <img src={hit.poster} alt="" loading="lazy" width={342} height={513}
+                      onError={event => { event.currentTarget.hidden = true; }} />
                   )}
                 </div>
                 <div className="media-card-body">
@@ -128,11 +135,11 @@ export default function Discover({ canSave, live }: Props) {
                   {canSave && hasWatchlist && (
                     saved ? (
                       <Link href={`/collections/watchlist/items/${hit.savedItemId}`} className="ui-button media-card-action">
-                        in watchlist
+                        In watchlist
                       </Link>
                     ) : (
                       <Button className="media-card-action" onClick={() => save(hit)} disabled={saving === key}>
-                        {saving === key ? "saving…" : "save"}
+                        {saving === key ? "Saving…" : "Save"}
                       </Button>
                     )
                   )}

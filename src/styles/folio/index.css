@@ -299,6 +299,11 @@ html[data-skin="folio"]:not([data-site-mode="media"]) {
   .graph-canvas svg text { font-weight: 550; }
   .graph-canvas svg line { stroke-width: 1.75px; }
   .graph-tooltip { border-radius: var(--radius-control); box-shadow: var(--shadow-overlay); }
+  .media-grid { row-gap: 1.75rem; }
+  .media-card { align-content: start; gap: 0.875rem; }
+  .media-card-title { font-size: 1rem; font-weight: 650; }
+  .media-card-meta { font-size: 0.875rem; }
+  .media-card-action { margin-top: 0.625rem; }
   .tag-cloud {
     display: grid;
     grid-template-columns: repeat(auto-fill,minmax(min(14rem,100%),1fr));
