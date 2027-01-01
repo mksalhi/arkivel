@@ -156,13 +156,13 @@ export default async function ArticlePage({ params }: Props) {
       {article.status !== "published" && (
         <div className="wiki-notice article-reader-notice">
           <strong>{article.status}</strong>
-          <span>this page has not been published yet.</span>
+          <span>This page hasn’t been published yet.</span>
         </div>
       )}
 
       {article.contentWarnings.length > 0 && (
         <div className="wiki-notice article-reader-notice">
-          <strong>content note</strong>
+          <strong>Content note</strong>
           <span>{article.contentWarnings.join(", ")}</span>
         </div>
       )}

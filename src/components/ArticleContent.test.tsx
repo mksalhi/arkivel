@@ -1,12 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import ArticleContent, { prepareArticleHtml } from "./ArticleContent";
-import TableOfContents from "./TableOfContents";
 
 const html = '<h2>Core notes</h2><span class="footnote-ref" data-footnote="durable note"></span>';
 
 describe("ArticleContent", () => {
-  it("preserves the reader footnote markup and rendered content boundary", () => {
+  it("includes footnotes in the reader and preserves text direction", () => {
     const output = renderToStaticMarkup(
       <ArticleContent className="article-reader-content" dir="rtl" html={html} />,
     );
@@ -15,25 +14,17 @@ describe("ArticleContent", () => {
     expect(output).toContain('class="wiki-content article-reader-content"');
     expect(output).toContain('dir="rtl"');
     expect(output).toContain('<h2 id="core-notes">Core notes</h2>');
-    expect(output).toContain(
-      '<div class="footnote-section"><div class="footnote-section-title">notes</div><div class="footnote-item" style="padding-left:1.5rem"><sup style="position:absolute;left:0;font-weight:700;color:var(--color-accent)">[1]</sup> durable note</div></div>',
-    );
+    const article = document.createElement("article");
+    article.innerHTML = output;
+    expect(article.querySelector(".footnote-item")?.textContent).toBe("[1] durable note");
   });
 
-  it("links repeated and non-Latin headings to their own sections", () => {
+  it("assigns stable anchors to repeated and non-Latin headings", () => {
     const body = '<h2 id="intro">Welcome</h2><h2>قبل الشروق</h2><h3>قبل الشروق</h3>';
     const article = document.createElement("article");
-    article.innerHTML = renderToStaticMarkup(<><TableOfContents html={body} /><ArticleContent html={body} /></>);
-    const links = Array.from(article.querySelectorAll("a"), link => link.getAttribute("href"));
+    article.innerHTML = renderToStaticMarkup(<ArticleContent html={body} />);
     const anchors = Array.from(article.querySelectorAll("h2, h3"), heading => `#${heading.id}`);
-    expect(links).toEqual(["#intro", "#قبل-الشروق", "#قبل-الشروق-2"]);
-    expect(links).toEqual(anchors);
-  });
-
-  it("preserves the share preview footnote markup", () => {
-    expect(prepareArticleHtml(html, "share")).toContain(
-      '<div><div style="font-weight:600;margin-bottom:0.5rem">notes</div><div style="padding-left:1.5rem"><sup style="position:absolute;left:0;font-weight:700">[1]</sup> durable note</div></div>',
-    );
+    expect(anchors).toEqual(["#intro", "#قبل-الشروق", "#قبل-الشروق-2"]);
   });
 
   it("only adds heading ids when content has no footnotes", () => {

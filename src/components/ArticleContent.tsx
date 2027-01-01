@@ -1,15 +1,30 @@
-import { indexHeadings } from "@/components/TableOfContents";
+import { stripHtml } from "@/lib/utils";
 
-type FootnotePresentation = "reader" | "share";
+function indexHeadings(html: string) {
+  const ids = new Set<string>();
+  return html.replace(/<h([1-6])\b([^>]*)>([\s\S]*?)<\/h\1>/gi, (match, level: string, attrs: string, inner: string) => {
+    const text = stripHtml(inner);
+    if (!text) return match;
+
+    const existing = attrs.match(/\sid\s*=\s*["']([^"']+)["']/i)?.[1];
+    const base = text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-|-$/g, "") || "section";
+    let id = existing || base;
+    for (let suffix = 2; ids.has(id); suffix++) id = `${base}-${suffix}`;
+    ids.add(id);
+    if (id === existing) return match;
+
+    const rest = attrs.replace(/\sid\s*=\s*("[^"]*"|'[^']*')/i, "");
+    return `<h${level}${rest} id="${id}">${inner}</h${level}>`;
+  });
+}
 
 type ArticleContentProps = {
   className?: string;
   dir?: "ltr" | "rtl";
-  footnotePresentation?: FootnotePresentation;
   html: string;
 };
 
-function appendFootnoteSection(html: string, presentation: FootnotePresentation): string {
+function appendFootnoteSection(html: string): string {
   const footnotes: string[] = [];
   const regex = /data-footnote="([^"]*)"/g;
   let match: RegExpExecArray | null;
@@ -17,39 +32,23 @@ function appendFootnoteSection(html: string, presentation: FootnotePresentation)
   while ((match = regex.exec(html)) !== null) footnotes.push(match[1]);
   if (footnotes.length === 0) return html;
 
-  if (presentation === "share") {
-    const items = footnotes
-      .map(
-        (note, index) =>
-          `<div style="padding-left:1.5rem"><sup style="position:absolute;left:0;font-weight:700">[${index + 1}]</sup> ${note}</div>`,
-      )
-      .join("");
-
-    return `${html}<div><div style="font-weight:600;margin-bottom:0.5rem">notes</div>${items}</div>`;
-  }
-
   const items = footnotes
     .map(
       (note, index) =>
-        `<div class="footnote-item" style="padding-left:1.5rem"><sup style="position:absolute;left:0;font-weight:700;color:var(--color-accent)">[${index + 1}]</sup> ${note}</div>`,
+        `<div class="footnote-item"><sup>[${index + 1}]</sup> ${note}</div>`,
     )
     .join("");
 
   return `${html}<div class="footnote-section"><div class="footnote-section-title">notes</div>${items}</div>`;
 }
 
-export function prepareArticleHtml(
-  html: string,
-  footnotePresentation: FootnotePresentation = "reader",
-): string {
-  const { content } = indexHeadings(appendFootnoteSection(html, footnotePresentation));
-  return content.replace(/<pre(?=[\s>])(?![^>]*\stabindex\s*=)/gi, '<pre tabindex="0"');
+export function prepareArticleHtml(html: string): string {
+  return indexHeadings(appendFootnoteSection(html)).replace(/<pre(?=[\s>])(?![^>]*\stabindex\s*=)/gi, '<pre tabindex="0"');
 }
 
 export default function ArticleContent({
   className,
   dir,
-  footnotePresentation = "reader",
   html,
 }: ArticleContentProps) {
   return (
@@ -57,7 +56,7 @@ export default function ArticleContent({
       id="article-content"
       className={["wiki-content", className].filter(Boolean).join(" ")}
       dir={dir}
-      dangerouslySetInnerHTML={{ __html: prepareArticleHtml(html, footnotePresentation) }}
+      dangerouslySetInnerHTML={{ __html: prepareArticleHtml(html) }}
     />
   );
 }

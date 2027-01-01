@@ -64,7 +64,43 @@ html[data-skin="folio"] .reader-tools .ui-button:not(.ui-button-primary) {
 }
 .chapter-date span::before { content: "·"; margin-inline-end: 0.625rem; }
 .chapter-top { margin: 2rem auto 0; color: var(--color-muted); }
-.folio-chapter .article-reader-details > summary { font-size: 1rem; min-height: var(--tap); }
+.folio-chapter {
+  .article-reader-notice { flex-wrap: wrap; gap: 0.25rem 0.625rem; margin: 0 0 1.5rem; }
+  .article-reader-details { border: 0; padding: 0; margin-top: 2.5rem; }
+  .article-reader-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--tap);
+    color: var(--color-accent);
+    font-size: 1rem;
+    list-style: none;
+  }
+  .article-reader-details > summary::-webkit-details-marker { display: none; }
+  .article-reader-details > summary::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-block-start: 2px solid;
+    border-inline-end: 2px solid;
+    transform: rotate(45deg);
+  }
+  .article-reader-details[open] > summary::before { transform: rotate(135deg); }
+  .wiki-infobox { background: var(--color-surface); border: 1px solid var(--hairline); border-radius: var(--radius-surface); overflow: clip; }
+  .wiki-infobox-header { display: none; }
+  .wiki-infobox-row { display: grid; grid-template-columns: minmax(6rem, 30%) 1fr; border-color: var(--hairline); }
+  .wiki-infobox-label, .wiki-infobox-value {
+    width: auto;
+    background: none;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    padding: 0.875rem 1rem;
+    overflow-wrap: anywhere;
+  }
+  .wiki-infobox-label { color: var(--color-muted); }
+  .wiki-infobox-label::first-letter { text-transform: uppercase; }
+  .footnote-section { font: 400 1rem/1.5 var(--font-sans); }
+}
 
 html[data-skin="folio"] :is(.folio-chapter .article-reader-content, .folio-manuscript .tiptap) {
   font: 400 1.21875rem/1.7 var(--font-book);
@@ -112,7 +148,10 @@ html[data-skin="folio"] :is(.folio-chapter .article-reader-content, .folio-manus
     overflow-x: auto;
   }
   pre code { font: inherit; padding: 0; }
-  table { display: block; overflow-x: auto; font: 400 1rem/1.5 var(--font-sans); }
+  .tableWrapper { overflow-x: auto; }
+  table { font: 400 1rem/1.5 var(--font-sans); }
+  :is(th, td) { padding: 0.625rem; font-size: 0.9375rem; }
+  :is(th, td) > :last-child { margin-bottom: 0; }
   > :first-child { margin-block-start: 0; }
   @media (max-width: 639px) {
     font-size: 1.125rem;

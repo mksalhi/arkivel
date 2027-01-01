@@ -16,12 +16,12 @@ type Panel = "graph" | "outline";
 
 export default function ArticleRightSidebar({
   slug,
-  backlinks,
+  backlinks = [],
 }: {
-  slug: string;
-  backlinks: BacklinkItem[];
+  slug?: string;
+  backlinks?: BacklinkItem[];
 }) {
-  const graphEnabled = useModuleEnabled("graph");
+  const graphEnabled = useModuleEnabled("graph") && Boolean(slug);
   const skin = useSkin();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [headings, setHeadings] = useState<HeadingItem[] | null>(null);
@@ -149,7 +149,7 @@ export default function ArticleRightSidebar({
           aria-labelledby="article-context-graph-tab"
           className="article-context-panel article-context-graph"
         >
-          {showGraph && <LocalGraph slug={slug} />}
+          {showGraph && slug && <LocalGraph slug={slug} />}
         </div>
       )}
       <div
