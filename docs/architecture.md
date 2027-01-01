@@ -14,6 +14,8 @@ Uploads go to local disk (`ARKIVEL_STORAGE=local`) or an S3-compatible bucket (`
 
 ## presentation
 
+The wiki and docs shells build pages with the [UI SDK](ui.md). Its page layout owns the trail, footer and optional context panel. Modules supply their own data and actions.
+
 The request resolves the skin from the reader cookie, then the saved user preference, then `NEXT_PUBLIC_ARKIVEL_SKIN`. The four skins share components, editors, permission checks, and collection behavior and differ only in presentation. The media shell has its own design.
 
 Branding comes from build-time `NEXT_PUBLIC_*` values; their defaults live in `src/lib/config.ts`.

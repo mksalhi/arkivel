@@ -16,5 +16,6 @@ Running an instance:
 Working on the code:
 
 - [architecture](architecture.md)
+- [UI SDK and component library](ui.md)
 - [core, modules and presets](modules-and-collections.md)
 - [AGENTS.md](../AGENTS.md) and [.agents/](../.agents/design.md): rules and notes for contributors and coding agents
