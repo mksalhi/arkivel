@@ -10,6 +10,7 @@ import { common, createLowlight } from "lowlight";
 import clsx from "clsx";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import EditorBubbleMenu from "./EditorBubbleMenu";
+import { useModuleEnabled } from "@/modules/client";
 import ImageCaption from "./ImageCaptionExtension";
 import SlashMenu, { type SlashKeyHandler } from "./SlashMenu";
 import type { SlashCommandId } from "./slashCommands";
@@ -86,6 +87,7 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
     { content = "", placeholder = "start writing…", onUpdate, variant = "form" },
     ref,
   ) {
+    const uploads = useModuleEnabled("assets");
     const fileInputRef = useRef<HTMLInputElement>(null);
     const shellRef = useRef<HTMLDivElement>(null);
     const currentContentRef = useRef(content);
@@ -133,7 +135,7 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
         },
         handleDrop(view, event) {
           const image = Array.from(event.dataTransfer?.files ?? []).find((file) => file.type.startsWith("image/"));
-          if (!image) return false;
+          if (!uploads || !image) return false;
 
           event.preventDefault();
           const position = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
@@ -149,7 +151,7 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
         handlePaste(view, event) {
           const imageItem = Array.from(event.clipboardData?.items ?? []).find((item) => item.type.startsWith("image/"));
           const image = imageItem?.getAsFile();
-          if (!image) return false;
+          if (!uploads || !image) return false;
 
           event.preventDefault();
           uploadImage(image)
@@ -307,7 +309,7 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
           <ToolButton label="numbered list" onClick={() => editor?.chain().focus().toggleOrderedList().run()} active={editor?.isActive("orderedList")} disabled={!editor} />
           <ToolButton label="link" onClick={editLink} active={editor?.isActive("link")} disabled={!editor} />
           <ToolButton label="wiki link" onClick={insertWikiLink} disabled={!editor} />
-          <ToolButton label="image" onClick={() => fileInputRef.current?.click()} disabled={!editor} />
+          {uploads && <ToolButton label="image" onClick={() => fileInputRef.current?.click()} disabled={!editor} />}
           <ToolButton
             label="table"
             onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
@@ -338,16 +340,16 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
         </div>
 
         <EditorBubbleMenu editor={editor} onLink={editLink} onWikiLink={insertWikiLink} />
-        <SlashMenu editor={editor} containerRef={shellRef} keyHandlerRef={keyHandlerRef} onRun={runSlashCommand} />
+        <SlashMenu uploads={uploads} editor={editor} containerRef={shellRef} keyHandlerRef={keyHandlerRef} onRun={runSlashCommand} />
 
-        <input
+        {uploads && <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
           onChange={handleImageFile}
           className="hidden"
           tabIndex={-1}
-        />
+        />}
 
       </div>
     );

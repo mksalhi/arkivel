@@ -2,7 +2,7 @@
 
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { filterSlashCommands, getSlashQuery, type SlashCommand, type SlashCommandId } from "./slashCommands";
+import { SLASH_COMMANDS, filterSlashCommands, getSlashQuery, type SlashCommand, type SlashCommandId } from "./slashCommands";
 
 export type SlashKeyHandler = (event: KeyboardEvent) => boolean;
 
@@ -15,6 +15,7 @@ type SlashState = {
 type Position = { top: number; left: number; above: boolean };
 
 type Props = {
+  uploads: boolean;
   editor: Editor | null;
   /** The positioned wrapper the menu is absolutely placed inside. */
   containerRef: RefObject<HTMLElement | null>;
@@ -23,6 +24,7 @@ type Props = {
   onRun: (id: SlashCommandId, range: { from: number; to: number }) => void;
 };
 
+const WITHOUT_UPLOADS = SLASH_COMMANDS.filter((command) => command.id !== "image");
 const MENU_HEIGHT_GUESS = 300;
 
 function textBeforeCursor(editor: Editor): { text: string; parentStart: number; pos: number; inCode: boolean } {
@@ -39,12 +41,13 @@ function textBeforeCursor(editor: Editor): { text: string; parentStart: number; 
  *  or after a space, narrows as the user keeps typing, and replaces `/query`
  *  with the chosen block. Arrow keys, enter, tab, and escape are intercepted
  *  through `keyHandlerRef` so the editor never sees them while it is open. */
-export default function SlashMenu({ editor, containerRef, keyHandlerRef, onRun }: Props) {
+export default function SlashMenu({ uploads, editor, containerRef, keyHandlerRef, onRun }: Props) {
   const [state, setState] = useState<SlashState | null>(null);
   const [index, setIndex] = useState(0);
   const [position, setPosition] = useState<Position | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const items = state ? filterSlashCommands(state.query) : [];
+  const commands = uploads ? SLASH_COMMANDS : WITHOUT_UPLOADS;
+  const items = state ? filterSlashCommands(state.query, commands) : [];
 
   // The editor's keydown interceptor and transaction listener read the latest
   // state through refs so they never go stale between renders.
@@ -89,7 +92,7 @@ export default function SlashMenu({ editor, containerRef, keyHandlerRef, onRun }
 
       if (current) {
         if (slash && anchor === current.anchor) {
-          if (filterSlashCommands(slash.query).length === 0) setState(null);
+          if (filterSlashCommands(slash.query, commands).length === 0) setState(null);
           else if (slash.query !== current.query) {
             setState({ anchor: current.anchor, query: slash.query });
             setIndex(0);
@@ -110,7 +113,7 @@ export default function SlashMenu({ editor, containerRef, keyHandlerRef, onRun }
     return () => {
       editor.off("transaction", update);
     };
-  }, [editor]);
+  }, [editor, commands]);
 
   // Place the menu under the slash, flipping above it near the bottom of the viewport.
   useLayoutEffect(() => {
