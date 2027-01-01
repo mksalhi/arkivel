@@ -38,14 +38,9 @@ describe("generateSlug", () => {
 });
 
 describe("formatDate", () => {
-  it("formats Date object", () => {
-    const result = formatDate(new Date("2024-03-15"));
-    expect(result).toContain("2024");
-    expect(result).toContain("March");
-  });
-  it("formats date string", () => {
-    const result = formatDate("2024-01-15");
-    expect(result).toContain("January");
+  it("uses the same UTC day for timestamps and date-only values", () => {
+    expect(formatDate(new Date("2024-03-31T22:45:00Z"))).toBe("March 31, 2024");
+    expect(formatDate("2024-01-01", "short")).toBe("Jan 1, 2024");
   });
 });
 
