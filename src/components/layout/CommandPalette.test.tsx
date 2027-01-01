@@ -9,12 +9,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
 }));
 
-// An administrator sees every "go to" destination, member and admin rows included.
-vi.mock("@/components/AdminContext", () => ({
-  useAdmin: () => true,
-  useLoggedIn: () => true,
-}));
-
+import { AdminProvider } from "@/components/AdminContext";
 import { EnabledModulesProvider } from "@/modules/client";
 import { WIKI_MODULES } from "@/presets";
 import CommandPalette, { openCommandPalette } from "@/components/layout/CommandPalette";
@@ -27,6 +22,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const fetchMock = vi.fn();
+const admin = { user: { username: "sam", displayName: null, role: "admin" }, registrationOpen: false };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -71,11 +67,13 @@ async function renderNavigation(desktop: boolean) {
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: desktop }));
   await act(async () => {
     root.render(
-      <Navigation
-        brandName="Arkivel"
-        logoMark="/brand/arkivel-logo.svg"
-        categories={[{ id: "qa", name: "QA notes", slug: "qa" }]}
-      />,
+      <AdminProvider auth={admin}>
+        <Navigation
+          brandName="Arkivel"
+          logoMark="/brand/arkivel-logo.svg"
+          categories={[{ id: "qa", name: "QA notes", slug: "qa" }]}
+        />
+      </AdminProvider>,
     );
   });
 }
@@ -104,7 +102,11 @@ describe("CommandPalette", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     act(() => {
-      root.render(<EnabledModulesProvider modules={WIKI_MODULES}><CommandPalette /></EnabledModulesProvider>);
+      root.render(
+        <AdminProvider auth={admin}>
+          <EnabledModulesProvider modules={WIKI_MODULES}><CommandPalette /></EnabledModulesProvider>
+        </AdminProvider>,
+      );
     });
   });
 

@@ -47,6 +47,16 @@ const getRequestSession = cache(async () => {
   return getSession().catch(() => null);
 });
 
+async function getAccount() {
+  const session = await getRequestSession();
+  if (!session) {
+    const { registrationAllowed } = await import("@/lib/auth");
+    return { user: null, registrationOpen: await registrationAllowed().catch(() => false) };
+  }
+  const { username, displayName, role } = session;
+  return { user: { username, displayName, role }, registrationOpen: false };
+}
+
 const resolveRequestSkin = cache(async (): Promise<WikiSkin> => {
   const cookieSkin = (await cookies()).get(SKIN_COOKIE)?.value;
   if (isWikiSkin(cookieSkin)) return cookieSkin;
@@ -146,7 +156,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   await connection();
-  const { isAdmin, requireRole } = await import("@/lib/auth");
+  const { requireRole } = await import("@/lib/auth");
 
   // Public login/registration pages must not serialize any instance navigation.
   if (isPrivateInstance() && requireRole(await getRequestSession(), "viewer")) {
@@ -155,9 +165,9 @@ export default async function RootLayout({
       <head><script dangerouslySetInnerHTML={{ __html: bootstrapScript }} /></head>
       <body className="antialiased">
         <EnabledModulesProvider modules={[]}><SkinProvider skin={skin}>
-        <AdminProvider initialAuth={{ admin: false, loggedIn: false }}><ToastProvider>
+        <ToastProvider>
           <main id="main-content" style={{ height: "100dvh", overflowY: "auto", maxWidth: "42rem", margin: "auto" }}>{children}</main>
-        </ToastProvider></AdminProvider></SkinProvider></EnabledModulesProvider>
+        </ToastProvider></SkinProvider></EnabledModulesProvider>
       </body>
     </html>;
   }
@@ -165,9 +175,8 @@ export default async function RootLayout({
   if (preset.shell === "media") {
     // The library shell: media navigation and pages over the same
     // backend, providers, and account pages. Always dark; no skin switch.
-    const [mediaAdmin, mediaSession, mediaModules] = await Promise.all([
-      isAdmin().catch(() => false),
-      getRequestSession(),
+    const [auth, mediaModules] = await Promise.all([
+      getAccount(),
       getEnabledModules(),
     ]);
     return (
@@ -176,7 +185,7 @@ export default async function RootLayout({
           <a href="#main-content" className="skip-to-content">Skip to content</a>
           <EnabledModulesProvider modules={mediaModules}>
           <SkinProvider skin={null}>
-          <AdminProvider initialAuth={{ admin: mediaAdmin, loggedIn: Boolean(mediaSession) }}>
+          <AdminProvider auth={auth}>
           <ToastProvider>
             <MediaShell>{children}</MediaShell>
             <DocumentTitle appName={config.name} />
@@ -189,18 +198,16 @@ export default async function RootLayout({
     );
   }
 
-  const [{ categories, articleCount }, initialAdmin, initialSession, skin, modules] =
+  const [{ categories, articleCount }, auth, skin, modules] =
     await Promise.all([
       getShellData().catch(() => ({
         categories: [],
         articleCount: 0,
       })),
-      isAdmin().catch(() => false),
-      getRequestSession(),
+      getAccount(),
       resolveRequestSkin().catch(() => config.wikiSkin),
       getEnabledModules(),
     ]);
-  const initialAuth = { admin: initialAdmin, loggedIn: Boolean(initialSession) };
   const feedsEnabled = modules.includes("feeds");
   const collections = modules.includes("collections")
     ? await import("@/modules/collections/queries")
@@ -237,7 +244,7 @@ export default async function RootLayout({
         <a href="#main-content" className="skip-to-content">skip to content</a>
         <EnabledModulesProvider modules={modules}>
         <SkinProvider skin={skin}>
-        <AdminProvider initialAuth={initialAuth}>
+        <AdminProvider auth={auth}>
         <ToastProvider>
           <div className="wiki-layout">
             <Navigation

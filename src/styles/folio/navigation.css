@@ -60,7 +60,10 @@
 .folio-tools .ui-skin-picker:focus-within { outline: 2px solid var(--color-accent); }
 .folio-tools .ui-icon-button { background: transparent; color: var(--color-muted); }
 .folio-tools .ui-icon-button:hover, .folio-tools > div .ui-icon-button { background: var(--color-surface-hover); color: var(--color-heading); }
-.folio-tools .ui-dropdown { inset-inline-end: 0; inset-inline-start: auto; }
+.folio-tools .account-menu { inset-inline-end: 0; inset-inline-start: auto; width: min(16rem, calc(100vw - 2 * var(--gutter))); }
+.folio-tools .ui-dropdown-item { color: var(--color-heading); }
+.folio-tools .ui-dropdown-item svg { color: var(--color-muted); }
+.folio-tools .ui-dropdown-item:is(:hover, :focus-visible) { background: var(--color-accent-soft); color: var(--color-accent); }
 
 .folio-directory {
   display: grid;

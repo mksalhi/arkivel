@@ -1,39 +1,19 @@
 "use client";
 
-import { UserRound } from "lucide-react";
+import { LogIn, LogOut, Settings, Shield, UserPlus, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useAccount, useAdmin } from "@/components/AdminContext";
 import { Dropdown, DropdownItem, DropdownLink, IconButton } from "@/components/ui";
-
-type User = {
-  id: string;
-  username: string;
-  displayName: string | null;
-  role: string;
-} | null;
 
 export default function UserMenu() {
   const [open, setOpen] = useState(false);
-  const [user, setUser] = useState<User>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const { user, registrationOpen } = useAccount();
+  const isAdmin = useAdmin();
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const router = useRouter();
-  const pathname = usePathname();
 
-  useEffect(() => {
-    fetch("/api/auth/check")
-      .then((r) => r.json())
-      .then((data) => {
-        setIsAdmin(!!data.admin);
-        setUser(data.user ?? null);
-        setRegistrationOpen(data.registrationOpen === true);
-      })
-      .catch(() => setUser(null));
-  }, [pathname]);
-
-  // Close on outside click or Escape
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
@@ -60,8 +40,6 @@ export default function UserMenu() {
     setOpen(false);
     await fetch("/api/auth/logout", { method: "POST" });
     router.refresh();
-    setUser(null);
-    setIsAdmin(false);
   }
 
   const initials = (user?.displayName || user?.username)?.slice(0, 2).toUpperCase();
@@ -84,46 +62,38 @@ export default function UserMenu() {
       </IconButton>
 
       {open && (
-        <Dropdown className="w-44 py-1">
+        <Dropdown className="account-menu w-56">
           {user ? (
             <>
-              {/* Logged-in user info */}
-              <div className="px-3 py-2 border-b border-border">
-                <div className="text-[12px] font-bold text-heading truncate" title={user.displayName || user.username}>
-                  {user.displayName || user.username}
-                </div>
-                <div className="text-[11px] text-muted truncate" title={"@" + user.username}>@{user.username}</div>
-                {user.role !== "viewer" && (
-                  <div className="text-[10px] text-muted capitalize mt-0.5">{user.role}</div>
-                )}
-              </div>
-
-              <DropdownLink href="/settings" className="text-wiki-link" onClick={() => setOpen(false)}>
-                settings
+              <DropdownLink href={`/users/${encodeURIComponent(user.username)}`} onClick={() => setOpen(false)}>
+                <UserRound size={18} aria-hidden />
+                <span className="grid min-w-0">
+                  <strong className="truncate text-heading">{user.displayName || user.username}</strong>
+                  <span className="truncate text-sm text-muted">@{user.username} · {user.role}</span>
+                </span>
               </DropdownLink>
-
+              <DropdownLink href="/settings" onClick={() => setOpen(false)}>
+                <Settings size={18} aria-hidden /> Settings
+              </DropdownLink>
               {isAdmin && (
-                <>
-                  <div className="border-t border-border my-1" />
-                  <DropdownLink href="/admin" className="text-wiki-link" onClick={() => setOpen(false)}>
-                    admin panel
-                  </DropdownLink>
-                </>
+                <DropdownLink href="/admin" onClick={() => setOpen(false)}>
+                  <Shield size={18} aria-hidden /> Admin panel
+                </DropdownLink>
               )}
-
-              <div className="border-t border-border my-1" />
-              <DropdownItem onClick={handleLogout} className="text-wiki-link">
-                log out
+              <DropdownItem onClick={handleLogout}>
+                <LogOut size={18} aria-hidden /> Log out
               </DropdownItem>
             </>
           ) : (
             <>
-              <DropdownLink href="/login" className="text-wiki-link" onClick={() => setOpen(false)}>
-                log in
+              <DropdownLink href="/login" onClick={() => setOpen(false)}>
+                <LogIn size={18} aria-hidden /> Log in
               </DropdownLink>
-              {registrationOpen && <DropdownLink href="/register" className="text-wiki-link" onClick={() => setOpen(false)}>
-                register
-              </DropdownLink>}
+              {registrationOpen && (
+                <DropdownLink href="/register" onClick={() => setOpen(false)}>
+                  <UserPlus size={18} aria-hidden /> Register
+                </DropdownLink>
+              )}
             </>
           )}
         </Dropdown>

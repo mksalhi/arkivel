@@ -1,38 +1,27 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext } from "react";
+import type { SessionUser } from "@/lib/auth";
 
-type AuthState = { admin: boolean; loggedIn: boolean };
+type AuthState = {
+  user: Pick<SessionUser, "username" | "displayName" | "role"> | null;
+  registrationOpen: boolean;
+};
 
-const AdminContext = createContext<AuthState>({ admin: false, loggedIn: false });
+const AdminContext = createContext<AuthState>({ user: null, registrationOpen: false });
 
-export function AdminProvider({
-  children,
-  initialAuth = { admin: false, loggedIn: false },
-}: {
-  children: React.ReactNode;
-  initialAuth?: AuthState;
-}) {
-  const [auth, setAuth] = useState<AuthState>(initialAuth);
+export function AdminProvider({ children, auth }: { children: React.ReactNode; auth: AuthState }) {
+  return <AdminContext.Provider value={auth}>{children}</AdminContext.Provider>;
+}
 
-  useEffect(() => {
-    fetch("/api/auth/check")
-      .then((r) => r.json())
-      .then((data) => setAuth({ admin: !!data.admin, loggedIn: !!data.user }))
-      .catch(() => setAuth({ admin: false, loggedIn: false }));
-  }, []);
-
-  return (
-    <AdminContext.Provider value={auth}>
-      {children}
-    </AdminContext.Provider>
-  );
+export function useAccount() {
+  return useContext(AdminContext);
 }
 
 export function useAdmin() {
-  return useContext(AdminContext).admin;
+  return useAccount().user?.role === "admin";
 }
 
 export function useLoggedIn() {
-  return useContext(AdminContext).loggedIn;
+  return Boolean(useAccount().user);
 }
