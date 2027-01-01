@@ -107,7 +107,7 @@
     "methods": [
       {
         "method": "GET",
-        "summary": "GET /api/articles/[id]/blame Returns a per-paragraph blame annotation: for each non-empty paragraph in the current article content, finds the earliest revision that introduced it."
+        "summary": "Find the earliest recorded revision and author for each paragraph on a page."
       }
     ]
   },
