@@ -7,7 +7,7 @@ Build wiki and documentation pages with the [UI SDK](../docs/ui.md). Run `npm ru
 - Use lowercase labels where they read naturally. Preserve the case of user content.
 - Use the supplied Arkivel SVG mark and theme-aware SVG favicon.
 - Let the skin arrange navigation, the document and its context. Keep the same links, permissions and keyboard access in every layout.
-- Pass a `trail` to `Page` for breadcrumbs and the footer link to the parent. Pass `updatedAt`, `chromeActions` and `aside` when needed.
+- Pass a `trail` to `Page` for breadcrumbs and the link to the parent. Pass `updatedAt`, `chromeActions` and `aside` when needed.
 - Use the command palette (`⌘K` or `Ctrl+K`) for search, navigation and global actions.
 - Prefer links and native controls. Preserve semantic headings, visible focus and reduced motion.
 - Keep text and actions easy to distinguish. Use shadows sparingly on book covers, page previews and overlays. Keep overlay scrollbars out of the layout.
@@ -17,7 +17,7 @@ Build wiki and documentation pages with the [UI SDK](../docs/ui.md). Run `npm ru
 
 The navigation picker and command palette switch skins in the current browser. Settings saves the account preference. The four skins share components, permissions and behavior.
 
-- **Folio** has a top bar, illustrated spaces and one reading column. At 900px and below, put destinations in bottom tabs. Use the shared `Sheet` for Browse, Chapters and Contents. Keep controls easy to reach by touch.
+- **Folio** has a top bar, illustrated spaces and one reading column. At 900px and below, put destinations in bottom tabs. Use `PageShelf` and `PagePreview` for article lists. Use the shared `Sheet` for Browse, Chapters, Contents and page filters. Keep controls easy to reach by touch.
 - **Wiki** uses framed tables, portals and a traditional palette.
 - **Editorial** uses warm paper and serif reading typography.
 - **Compact** uses dense rows and a narrow sidebar.
