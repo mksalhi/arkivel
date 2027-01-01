@@ -54,6 +54,6 @@ The check verifies every hash first, refuses the source database or any database
 
 ## published images
 
-Each release publishes `ghcr.io/mohammed-alsalhi/arkivel:vX.Y.Z`, an immutable commit tag, and a portable `arkivel-vX.Y.Z-linux-amd64.tar.gz` with its SHA-256 checksum (`sha256sum -c`, then `docker load -i`). The workflow checks that the tag matches `package.json`, is on `main`, runs as a non-root user, can write uploads, and has the Prisma and `pg_dump` tooling.
+Each release publishes `ghcr.io/mksalhi/arkivel:vX.Y.Z`, an immutable commit tag, and a portable `arkivel-vX.Y.Z-linux-amd64.tar.gz` with its SHA-256 checksum (`sha256sum -c`, then `docker load -i`). The workflow checks that the tag matches `package.json`, is on `main`, runs as a non-root user, can write uploads, and has the Prisma and `pg_dump` tooling.
 
 The published image is built with the default public branding and wiki preset. Build from `deploy/docker/Dockerfile` with its build arguments for other public values, because Next.js compiles them into the bundle. Database, access policy, OAuth, and storage stay runtime settings.

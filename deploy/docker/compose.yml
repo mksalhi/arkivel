@@ -1,6 +1,6 @@
 # Arkivel with its own PostgreSQL. Run from the repository root:
 #   docker compose -f deploy/docker/compose.yml --env-file .env up -d --build
-# Set ARKIVEL_IMAGE=ghcr.io/mohammed-alsalhi/arkivel:vX.Y.Z to run a published
+# Set ARKIVEL_IMAGE=ghcr.io/mksalhi/arkivel:vX.Y.Z to run a published
 # image instead of building (then drop --build). See deploy/README.md.
 
 x-app-config: &app-config

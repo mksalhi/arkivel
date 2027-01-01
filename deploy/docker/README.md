@@ -17,11 +17,22 @@ Compose reads `.env` from the directory of the compose file unless
 compiled settings. Use `-p <name>` to run several instances with separate
 volumes.
 
-To run a published image instead of building:
+The published Linux amd64 image uses the wiki preset and default branding.
+Build from source for a different preset, public URL or brand.
+
+## upgrade from 1.1.0
+
+Back up PostgreSQL and uploads before switching images. The Compose file moved
+from the repository root to `deploy/docker/`. Run `docker compose ls -a` and set
+`COMPOSE_PROJECT_NAME` in `.env` to the existing project name so Compose reuses
+your database and upload volumes. Keep the current PostgreSQL settings below.
+Rename `ARKIVEL_SITE_MODE` to `ARKIVEL_PRESET` before rebuilding.
+
+## run the published image
 
 ```sh
-ARKIVEL_IMAGE=ghcr.io/mohammed-alsalhi/arkivel:v1.1.0 \
-  docker compose -f deploy/docker/compose.yml --env-file .env up -d
+ARKIVEL_IMAGE=ghcr.io/mksalhi/arkivel:v2.0.0 \
+  docker compose -f deploy/docker/compose.yml --env-file .env up -d --no-build
 ```
 
 Optional `.env` keys read only by Compose: `POSTGRES_USER`, `POSTGRES_PASSWORD`,

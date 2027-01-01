@@ -32,7 +32,7 @@ Personal access tokens inherit the owner's role. Create one at `/settings/tokens
 Requirements: Node.js 24 LTS, PostgreSQL, and npm.
 
 ```bash
-git clone https://github.com/mohammed-alsalhi/arkivel.git
+git clone https://github.com/mksalhi/arkivel.git
 cd arkivel
 npm install
 cp .env.example .env
