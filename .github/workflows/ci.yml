@@ -65,7 +65,7 @@ jobs:
         run: test -f .next/standalone/server.js
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [lint-and-type-check, test, build]
     timeout-minutes: 20
     strategy:
@@ -124,7 +124,7 @@ jobs:
         run: npm run qa:seed-smoke
       - name: Rehearse backup and restore
         if: matrix.access == 'private'
-        run: node scripts/check-backup.mjs
+        run: PATH="/usr/lib/postgresql/16/bin:$PATH" node scripts/check-backup.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Start Arkivel
