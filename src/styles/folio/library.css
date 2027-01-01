@@ -161,8 +161,41 @@ html[data-skin="folio"]:not([data-site-mode="media"]) {
 .space-directory a:hover { text-decoration: none; }
 .space-directory p { font-size: 0.875rem; line-height: 1.5; color: var(--color-muted); }
 .space-directory > div > span { font-size: 0.875rem; font-weight: 650; }
-.space-intro:has(.ui-book) { display: flex; gap: clamp(1rem, 3vw, 2.25rem); align-items: center; }
-.space-intro .ui-book { width: clamp(5rem,15vw,8.5rem); flex-shrink: 0; }
+html[data-skin="folio"]:not([data-site-mode="media"]) {
+  .space-volume .ui-page-body {
+    grid-template-columns: clamp(13rem, 21vw, 16.5rem) minmax(0, 1fr);
+    gap: 2rem clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .space-volume .ui-page-body > :not(.space-intro) { grid-column: 2; }
+  .space-intro {
+    grid-row: 1 / span 2;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    text-align: center;
+  }
+  .space-intro .ui-book { text-align: start; flex: none; box-shadow: 0 1px 2px #16142630, 0 12px 20px -9px #10112838; }
+  .space-intro .ui-page-header { flex-direction: column; width: 100%; gap: 1.25rem; }
+  .space-intro .ui-page-title { font-size: clamp(1.375rem, 2vw, 1.75rem); }
+  .space-intro .ui-page-dek { margin-top: 0.375rem; }
+  .space-intro .ui-page-actions, .space-intro .ui-button { width: 100%; }
+  .space-intro .ui-button { min-height: 2.875rem; }
+  .space-volume .ui-section-title { font-size: 1.75rem; letter-spacing: -0.04em; }
+  @media (max-width: 959px) {
+    .space-volume .ui-page-body { grid-template-columns: minmax(0, 1fr); }
+    .space-volume .ui-page-body > :not(.space-intro) { grid-column: auto; }
+    .space-intro { flex-direction: row; text-align: start; grid-row: auto; gap: clamp(1rem, 4vw, 2rem); }
+    .space-intro .ui-book { width: clamp(6rem, 28vw, 9rem); }
+    .space-intro .ui-page-header { align-items: flex-start; gap: 0.875rem; }
+    .space-intro .ui-page-title { font-size: clamp(1.5rem, 6vw, 2rem); }
+    .space-intro .ui-page-dek { font-size: 0.9375rem; }
+    .space-intro .ui-page-actions { width: auto; }
+    .space-intro .ui-button { min-height: 2.625rem; }
+    .space-volume .ui-section-title { font-size: 1.375rem; }
+  }
+}
 .space-intro .ui-page-header { margin: 0; min-width: 0; }
 .space-banner { position: relative; height: 9rem; margin-bottom: 1rem; overflow: hidden; border-radius: var(--radius-surface); }
 .space-banner img { object-fit: cover; }

@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
 import { useSkin } from "@/components/SkinContext";
-import { BookCover, PageHeader } from "@/components/ui";
+import { BookCover, LinkButton, PageHeader } from "@/components/ui";
 import { plural } from "@/lib/utils";
 
 type Space = { slug: string; name: string; coverImage: string | null };
@@ -13,10 +14,12 @@ export type SpaceNode = CountedSpace & {
   description: string | null;
 };
 
+function spaceCaption(pages: number, children = 0) {
+  return !pages && children ? plural(children, "subspace", "subspaces") : plural(pages, "page", "pages");
+}
+
 export function SpaceLink({ space }: { space: CountedSpace }) {
-  const caption = !space._count.articles && space.children?.length
-    ? plural(space.children.length, "subspace", "subspaces")
-    : plural(space._count.articles, "page", "pages");
+  const caption = spaceCaption(space._count.articles, space.children?.length);
   return (
     <Link href={`/categories/${space.slug}`} aria-label={`${space.name} · ${caption}`} title={space.name}>
       <BookCover title={space.name} slug={space.slug} image={space.coverImage} caption={caption} />
@@ -24,16 +27,30 @@ export function SpaceLink({ space }: { space: CountedSpace }) {
   );
 }
 
-export function SpaceHeader({ space }: { space: Space & { description: string | null } }) {
+export function SpaceHeader({ space, pages, firstPage }: {
+  space: Space & { description: string | null; children: SpaceNode[] };
+  pages: number;
+  firstPage?: string;
+}) {
   const folio = useSkin() === "folio";
   return (
     <div className="space-intro">
-      {folio ? <BookCover title={space.name} slug={space.slug} image={space.coverImage} /> : space.coverImage && (
+      {folio ? (
+        <BookCover title={space.name} slug={space.slug} image={space.coverImage} caption={spaceCaption(pages, space.children.length)} />
+      ) : space.coverImage && (
         <div className="space-banner">
           <Image src={space.coverImage} alt={`${space.name} banner`} fill unoptimized />
         </div>
       )}
-      <PageHeader title={space.name} description={space.description} />
+      <PageHeader
+        title={space.name}
+        description={space.description}
+        actions={folio && firstPage && (
+          <LinkButton href={`/articles/${encodeURIComponent(firstPage)}`} variant="primary">
+            <BookOpen size={18} aria-hidden /> Start reading
+          </LinkButton>
+        )}
+      />
     </div>
   );
 }
