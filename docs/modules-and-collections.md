@@ -1,114 +1,47 @@
-# modules and collections
+# core, modules and presets
 
-How one Arkivel codebase serves different deployments without a new table per feature. Arkivel is configurable at three levels, in this order of preference:
+The **core** is what every instance has. Pages, links, spaces, tags, search, history, users, sessions, permissions, audit, admin, settings and the command palette work across deployments.
 
-1. **the core is fixed.** Articles, wiki links, spaces (categories), tags, search, revisions, users, sessions, audit, admin, settings. Every deployment has it. It is not a module.
-2. **collections are the engine.** One small generic data model — a collection with a typed property schema, items, and views — covers tasks, reading lists, CRMs, trackers, and whatever comes next as *templates*, not code.
-3. **modules are for genuinely different code paths.** Graph, assets, import, export, the public API, feeds, share links, and later collections itself. A module is a folder that declares its routes, navigation, palette commands, docs, settings, and schema, and a deployment enables a set of them.
+A **module** adds behavior. A **preset** selects the starting interface and module defaults, then offers to create collections. A tracker usually needs a [collection template](../src/modules/collections/templates.ts) and a [preset entry](../src/presets/index.ts). New integrations can need a module. Only a different interface needs a new shell.
 
-Starter kits (a preset of enabled modules plus seeded collections) replace the idea of a marketplace. There are no third-party plugins.
+## choosing a preset
+
+See the [six presets](../README.md#choose-a-preset). Set `ARKIVEL_PRESET` at build time and runtime. The default is `wiki`. An unknown value stops startup. A change requires a rebuild and never alters existing data or the saved module selection.
+
+For example, start with a wiki and go to **Admin → Setup** (`/admin/setup`). Expand **Media library**. On a stock wiki the preview adds the media module, a watchlist and linked episodes. Add **Course workspace** to create courses and coursework. Both additions keep the wiki home page and article search. To make the library the home page, build and run with `ARKIVEL_PRESET=media`.
 
 ## modules
 
-`src/modules/` holds one folder per module plus a registry.
+The [registry](../src/modules/registry.ts) resolves the enabled modules in display order. The first available selection wins.
 
-```ts
-// src/modules/types.ts
-export type ModuleId = "graph" | "assets" | "import" | "export" | "api" | "feeds" | "share" | "collections" | "media";
+1. A saved selection in the `modules` system setting, including an empty list.
+2. A nonblank `ARKIVEL_MODULES` comma list such as `graph,collections,api`.
+3. The selected preset's defaults.
 
-export type NavSection = "top" | "library" | "spaces" | "footer";
+The docs shell always needs `collections`. Media always needs `collections` and `media`. Setup locks those rows and keeps the requested list separate. A wiki has no required modules. **Reset to defaults** removes the saved selection. Disabling modules leaves their data in place. A failed database read surfaces an error.
 
-export type NavEntry = {
-  label: string;
-  href: string;
-  icon: IconName;          // a key into the shared inline icon set
-  section: NavSection;
-  order: number;
-  requires?: "member" | "admin";
-};
+For disabled modules, `requireModule` renders the Next.js not-found page and `moduleDisabledResponse` returns HTTP 404 for API requests. Streamed pages can carry HTTP 200 even when the not-found page renders. The root layout passes the same enabled list to the client provider. Navigation, commands and feature descriptions come from [module definitions](../src/modules/types.ts). The registry's route prefixes label the API inventory. Keep guards in the actual routes because, for example, `/import` in the media shell imports titles while a wiki imports articles.
 
-export type PaletteCommand = {
-  label: string;
-  href: string;
-  keywords: string[];
-  requires?: "member" | "admin";
-};
+## setup
 
-export type ModuleDefinition = {
-  id: ModuleId;
-  name: string;            // lowercase interface copy
-  description: string;
-  /** path prefixes this module owns; disabled → 404 */
-  routes: string[];
-  nav: NavEntry[];
-  commands: PaletteCommand[];
-  docs: { help?: string; features: string[] };
-  /** default enablement when ARKIVEL_MODULES is unset */
-  defaultEnabled: boolean;
-};
-```
+**Finish setup** creates the missing collections for the selected preset. **Add from another preset** reuses its collection definitions without switching the interface or copying its full defaults. Both actions show any needed module additions before saving. Adding a module saves the requested list plus the addition, so future environment changes take effect only after reset.
 
-Resolution of the enabled set, per request, cached:
+[Preview](../src/presets/preview.ts) checks collection slugs, field types, select options and relation targets. Compatible collections keep their items, custom properties, article links and views. An incompatible collection blocks setup until an admin resolves the conflict. Setup never renames a collection or creates a suffixed copy. Examples are optional and only go into newly created collections.
 
-1. `ARKIVEL_MODULES` env (comma list) — the deployment's hard default; unset means every module's `defaultEnabled`.
-2. `SystemSetting` row `modules` with `config: { enabled: ModuleId[] }` — the admin override from `/admin/modules`.
+The [admin route](../src/app/api/admin/setup/route.ts) requires an administrator for every method on `/api/admin/setup`.
 
-`getEnabledModules()` (server) and `useEnabledModules()` (client, fed from the root layout) are the only ways to read it. Pages inside a module call `requireModule(id)` (server: `notFound()` when disabled); API routes call the same and return 404. The sidebar, command palette, help page, and features page are **composed from the registry**, never hand-listed.
+| Method | Request and result |
+| --- | --- |
+| `GET` | Returns `preset`, `modules` and one entry per preset in `previews`. |
+| `POST` | Send `{ "preview": …, "samples": false }` with an exact preview from GET. Returns added module IDs, created slugs and an item count. |
+| `PUT` | Send `{ "enabled": ["graph", "collections"] }` to replace the requested list. Returns the resolved module state. |
+| `DELETE` | Clears the override and returns the resolved module state. |
 
-Existing features move into modules with no behaviour change: `graph` (`/graph`, `/api/graph`, the article context rail's graph tab), `assets` (`/assets`, `/api/assets`, `/api/upload`), `import` (`/import/**`, `/api/import/**`), `export` (`/export`, `/api/export/**`), `api` (`/api/v1/**`, `/api-docs`), `feeds` (`/feed.xml`, `/feed/atom`), `share` (`/share/**`, share-token routes). `media` (`/discover`, `/api/media/**`) is off by default: it needs the `collections` module and a `watchlist` collection, so the watchlist kit enables it.
+[Setup](../src/presets/setup.ts) recomputes the preview in a serializable transaction. A stale preview, incompatible slug or concurrent change returns 409. Refresh and review the new preview. A failed write rolls back the collections, views, examples and settings together. A successful change records one audit event after commit. Repeating a completed setup with a fresh preview adds nothing.
 
 ## collections
 
-Three tables, added by migration, owned by the `collections` module.
-
-```prisma
-model Collection {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  icon        String?
-  description String?
-  categoryId  String?                      // the space it lives in
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  schema      Json                         // PropertyDefinition[]
-  items       CollectionItem[]
-  views       CollectionView[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([categoryId])
-}
-
-model CollectionItem {
-  id           String     @id @default(cuid())
-  collectionId String
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  articleId    String?    @unique          // an item may be a real page
-  article      Article?   @relation(fields: [articleId], references: [id], onDelete: SetNull)
-  title        String
-  properties   Json                        // Record<propertyId, value>, validated against schema
-  sortOrder    Int        @default(0)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-
-  @@index([collectionId, sortOrder])
-  @@index([collectionId, updatedAt])
-}
-
-model CollectionView {
-  id           String     @id @default(cuid())
-  collectionId String
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  slug         String
-  name         String
-  kind         String                       // "table" | "board" | "list" | "calendar"
-  config       Json                         // ViewConfig
-  isDefault    Boolean    @default(false)
-  sortOrder    Int        @default(0)
-
-  @@unique([collectionId, slug])
-}
-```
+The collections module owns `Collection`, `CollectionItem` and `CollectionView` in the [Prisma schema](../prisma/schema.prisma). Items can link to real articles.
 
 Property types (`src/modules/collections/properties.ts`): `title` (exactly one, maps to `item.title`), `text`, `number`, `select` (options with a tone), `multi_select`, `date`, `checkbox`, `url`, `person` (user id), `page` (article id), `relation` (item ids in another collection), `created_time`, `updated_time`. Every write validates `properties` against the collection's schema; unknown keys are dropped, wrong types rejected. Dates must be real calendar dates, and relation writes validate that the target collection exists and selected items belong to it. Item patches lock the row before reading and merging properties so concurrent edits preserve unrelated fields.
 
@@ -120,15 +53,9 @@ The table view uses the shared `DataTable` with 44px edit targets, compact prope
 
 Collection choice fields use a shared searchable label picker: option colors stay consistent in cells, forms, filters, and property settings. Arrow keys and Enter select an option; Escape dismisses the picker and returns focus. Multiple selections remain open while saving, and page/relation searches distinguish loading, empty results, and retryable errors. Text and number cells save on blur or Enter; Escape cancels their draft. Dates retain the native date input.
 
-## starter kits
-
-A kit is `{ modules: ModuleId[], seed }` in `src/kits/`. Kits are applied from `/admin/kits` (idempotent, like the demo seed). Kits: `wiki` (core + graph + api), `notes-and-tasks` (core + collections with a tasks collection: status / due / priority / assignee, table + board views), `team-knowledge-base` (everything), `course-workspace` (linked courses and coursework, with table, board, list, and calendar views), and `watchlist` (a film and series library: a `watchlist` collection with type / status / moods / year / rating / watched on and table, board, and list views, plus an `episodes` collection bound to it for per-episode marks; with assets, export, and import).
-
-The `watchlist` kit is the worked example of using Arkivel for a domain that is not a wiki: set `NEXT_PUBLIC_ARKIVEL_NAME` to the product name, apply the kit from `/admin/kits`, and the same image, database, and admin become a media library. Nothing in the kit is code; it is two templates and a seed.
-
 ## course workspace and course-sync import
 
-The `courses` and `coursework` templates use the existing three collection tables. Applying `course-workspace` creates empty `courses` and `coursework` collections and binds `coursework.course` to the real courses collection id. Reapplying a kit preserves existing collections. A standalone coursework template uses a text course field until it is linked to a courses collection.
+The `courses` and `coursework` templates use the existing three collection tables. Applying `course-workspace` creates empty `courses` and `coursework` collections and binds `coursework.course` to the real courses collection id. Standalone coursework uses a text course field. Setup flags it as incompatible with the linked version and leaves it intact.
 
 | Collection | Properties |
 | --- | --- |
@@ -171,25 +98,17 @@ Repeated input is a no-op. A record with an older `generated_at` than its stored
 ## rules
 
 - never `prisma db push` against an existing database; every schema change is a migration rehearsed on a branch database first.
-- a module may not import from another module; both go through the core.
+- compose modules in routes, presets or shell code. Modules never import other modules.
 - no new table without first asking whether a collection template covers the need.
 
-## media site mode
+## media library
 
-`ARKIVEL_SITE_MODE=media` swaps the wiki shell for a film and series library without touching the backend. The layers, bottom up:
+`ARKIVEL_PRESET=media` uses the dedicated library, discovery, title, mood and import pages. Finish setup to link `episodes.show` to the watchlist. Choose examples to start with ten titles. Unedited examples carry `sample: true` so **Remove sample titles** can remove just those rows.
 
-| layer | what it owns | where |
-| --- | --- | --- |
-| collections | the `watchlist` and `episodes` templates and the kit that seeds them | `src/modules/collections/templates.ts`, `src/kits/` |
-| media module | metadata: TMDB with a bundled catalogue fallback, OMDB ratings, the mood ids | `src/modules/media/` (imports no other module) |
-| library | the library contract (the shapes the pages consume) and the adapter onto collection rows | `src/media/` (composes both modules, like `src/kits/apply.ts`) |
-| api | `/api/media/**`: health, watchlist, episodes, titles, tmdb detail, mood, import, library backup | `src/app/api/media/` |
-| shell | the library, discover, title, mood, and import pages, the navigation, the dark coral look | `src/components/media/`, `src/styles/media-site.css`, the media block in `tokens.css` |
+The [media module](../src/modules/media/) provides catalogue metadata and mood choices. [Library code](../src/media/) composes the media and collections modules for [media routes](../src/app/api/media/). The shell lives in [media components](../src/components/media/) and `src/styles/media-site.css`. Reads follow the instance access policy. Writes require a collection editor. The health endpoint reports `can_edit`.
 
-Reads are public like a wiki; every write requires a signed-in collection editor, so the library's `health` reports `can_edit` and the pages hide their controls when it is false. Kit rows carry `sample: true` until they are edited, which is what "remove sample titles" deletes. The mode forces the `collections` and `media` modules on regardless of `ARKIVEL_MODULES`.
+Backup restore uses a single collection transaction, preserves the original added time and exact watched timestamps, and imports saved descriptive metadata without requiring TMDB. Existing titles keep their fields. Restore adds missing episode marks and leaves collection schemas untouched. Watched timestamps fall back to the edited date if a collection editor changes the day. Very large backups still perform individual inserts and may reach the transaction timeout; failure rolls the entire restore back.
 
-Backup restore uses a single collection transaction, preserves the original added time and exact watched timestamps, and imports saved descriptive metadata without requiring TMDB. Existing titles keep their fields; missing episode marks are added. Older watchlist kits gain the `watched_at` and `release_date` properties during restore. Watched timestamps fall back to the edited date if a collection editor changes the day. The library is shared within one deployment; reads are public and writes require an editor account. Very large backups still perform individual inserts and may reach the transaction timeout; failure rolls the entire restore back.
+## documentation preset
 
-## documentation mode
-
-`ARKIVEL_SITE_MODE=docs` composes published articles with the documentation collection template. It adds version and section navigation without new tables. See [documentation mode](documentation-mode.md).
+`ARKIVEL_PRESET=docs` composes published articles with the documentation collection template. It adds version and section navigation without new tables. See [documentation preset](documentation-mode.md).

@@ -4,7 +4,7 @@ Using the app:
 
 - the in-app `/help` and `/features` pages describe the interface and list what each enabled module adds
 - [api v1](api.md): the public read endpoints, the contract, and the generated reference
-- [documentation mode](documentation-mode.md): versioned reading indexes over published articles
+- [documentation preset](documentation-mode.md): versioned reading indexes over published articles
 
 Running an instance:
 
@@ -16,5 +16,5 @@ Running an instance:
 Working on the code:
 
 - [architecture](architecture.md)
-- [modules and collections](modules-and-collections.md): the configurability model
+- [core, modules and presets](modules-and-collections.md)
 - [AGENTS.md](../AGENTS.md) and [.agents/](../.agents/design.md): rules and notes for contributors and coding agents
