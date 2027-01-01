@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { isAdmin } from "@/lib/auth";
-import { Page, LinkButton } from "@/components/ui";
+import { BookCover, Page, LinkButton } from "@/components/ui";
 import { getDocumentationIndex } from "@/documentation/queries";
 
 export default async function DocumentationHome({ version }: { version?: string }) {
@@ -14,7 +14,7 @@ export default async function DocumentationHome({ version }: { version?: string 
   const admin = await isAdmin();
   return <Page
     width="wide"
-    trail={[{ label: "documentation", href: "/" }, ...(selected ? [{ label: selected }] : [])]}
+    trail={[{ label: "documentation", href: "/" }, ...(version ? [{ label: version }] : [])]}
     footer={<>
       <Link href="/search">Search the knowledge base</Link>
       {admin && <Link href="/collections/documentation">Manage the index</Link>}
@@ -22,8 +22,9 @@ export default async function DocumentationHome({ version }: { version?: string 
   >
     <div className="docs-home">
       <header className="docs-hero">
+        {selected && <BookCover title={config.name} slug={selected} caption={selected} />}
         <div className="docs-eyebrow">{selected || "documentation"} <span aria-hidden="true">/</span> {pages.length} published pages</div>
-        <h1>{config.name}<br /><span>the field guide.</span></h1>
+        <h1>{config.name} <span>guide</span></h1>
         <p>{config.description}</p>
         {pages[0] && <LinkButton href={`/articles/${encodeURIComponent(pages[0].slug)}`} variant="primary">Start reading <span aria-hidden="true">↗</span></LinkButton>}
       </header>
