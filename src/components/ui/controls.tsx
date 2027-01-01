@@ -24,8 +24,12 @@ type ButtonProps = ComponentPropsWithRef<"button"> & {
   variant?: ButtonVariant;
 };
 
-export function Button({ className, type = "button", variant = "default", ...props }: ButtonProps) {
-  return <button className={buttonClassName(variant, className)} type={type} {...props} />;
+function buttonLabel(children: ReactNode) {
+  return typeof children === "string" ? <span>{children}</span> : children;
+}
+
+export function Button({ className, type = "button", variant = "default", children, ...props }: ButtonProps) {
+  return <button className={buttonClassName(variant, className)} type={type} {...props}>{buttonLabel(children)}</button>;
 }
 
 type LinkButtonProps = LinkProps &
@@ -33,8 +37,8 @@ type LinkButtonProps = LinkProps &
     variant?: ButtonVariant;
   };
 
-export function LinkButton({ className, variant = "default", ...props }: LinkButtonProps) {
-  return <Link className={buttonClassName(variant, className)} {...props} />;
+export function LinkButton({ className, variant = "default", children, ...props }: LinkButtonProps) {
+  return <Link className={buttonClassName(variant, className)} {...props}>{buttonLabel(children)}</Link>;
 }
 
 type IconButtonProps = ComponentPropsWithRef<"button"> & {

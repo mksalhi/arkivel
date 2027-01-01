@@ -3,6 +3,7 @@ import { isAdmin } from "@/lib/auth";
 import { PUBLISHED_ARTICLE_FILTER } from "@/lib/article-visibility";
 import prisma from "@/lib/prisma";
 import { EmptyState, LinkButton, Page, PageHeader } from "@/components/ui";
+import { plural } from "@/lib/utils";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 export default async function TagsPage() {
@@ -27,8 +28,8 @@ export default async function TagsPage() {
     <Page trail={[TRAIL_ROOTS.library, { label: "tags" }]}>
       <PageHeader
         title="tags"
-        description={`${tags.length} tags in the wiki`}
-        actions={admin && <LinkButton href="/admin/tags" variant="primary">manage tags</LinkButton>}
+        description={plural(tags.length, "tag", "tags")}
+        actions={admin && <LinkButton href="/admin/tags" variant="primary">Manage tags</LinkButton>}
       />
 
       {tags.length === 0 ? (

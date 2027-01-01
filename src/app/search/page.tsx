@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import DiscoverPage from "@/components/media/pages/DiscoverPage";
 import { Button, EmptyState, Input, Page, PageHeader, PagePreview, PageShelf } from "@/components/ui";
 import { searchArticles } from "@/lib/article-search";
@@ -36,9 +36,9 @@ export default async function SearchPage({ searchParams }: {
       </Form>
 
       {query.length < 2 ? (
-        <EmptyState title="enter at least two characters to search." />
+        <EmptyState icon={<Search />} title="Find a page" description="Enter at least two characters to search titles and text." />
       ) : results.length === 0 ? (
-        <EmptyState role="status" title={`no pages found for “${query}”`} description="try a shorter phrase or a different spelling." />
+        <EmptyState role="status" icon={<SearchX />} title={`No pages found for “${query}”`} description="Try a shorter phrase or a different spelling." />
       ) : (
         <PageShelf
           title={<span role="status">{plural(results.length, "result", "results")}</span>}

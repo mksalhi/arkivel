@@ -1,19 +1,20 @@
-import { SkeletonText, SkeletonTable } from "@/components/LoadingSkeleton";
+import { Page } from "@/components/ui";
 
 export default function Loading() {
   return (
-    <div className="ui-page" aria-busy="true" aria-label="Loading page">
-      <div className="ui-topbar" aria-hidden="true">
-        <div className="skeleton skeleton-text-sm w-48" />
-      </div>
-      <div className="ui-page-body">
-        <div className="ui-page-header">
-          <div className="ui-page-header-copy w-full max-w-md">
-            <SkeletonText lines={2} />
+    <Page aria-busy="true" role="status" aria-label="Loading page" className="page-placeholder">
+      <div className="skeleton skeleton-title" />
+      <div className="ui-card-grid" aria-hidden>
+        {[1, 2, 3].map(index => (
+          <div key={index} className="ui-card">
+            <div className="ui-card-body">
+              <div className="skeleton skeleton-title" />
+              <div className="skeleton skeleton-text" />
+              <div className="skeleton skeleton-text w-3/4" />
+            </div>
           </div>
-        </div>
-        <SkeletonTable rows={6} />
+        ))}
       </div>
-    </div>
+    </Page>
   );
 }

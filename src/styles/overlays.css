@@ -33,7 +33,7 @@
   th, td { border: 1px solid #999 !important; padding: 4pt 6pt !important; }
 
   /* Page breaks */
-  .wiki-portal { page-break-inside: avoid; }
+  .ui-disclosure { page-break-inside: avoid; }
   img { max-width: 100% !important; page-break-inside: avoid; }
 
 }
@@ -55,13 +55,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .skeleton {
   background: var(--color-surface-hover);
-  animation: skeleton-pulse 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: no-preference) { animation: skeleton-pulse 1.5s ease-in-out infinite; }
   border-radius: 4px;
 }
 .skeleton-text { height: 0.875rem; margin-bottom: 0.5rem; }
-.skeleton-text-sm { height: 0.75rem; margin-bottom: 0.4rem; }
 .skeleton-title { height: 1.5rem; width: 60%; margin-bottom: 0.75rem; }
-.skeleton-avatar { width: 2rem; height: 2rem; border-radius: 50%; }
 
 /* ── #24: Toast notification styles ── */
 .toast-container {

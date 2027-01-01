@@ -103,7 +103,7 @@ type DataTableProps = TableHTMLAttributes<HTMLTableElement>;
 
 export function DataTable({ className, ...props }: DataTableProps) {
   return (
-    <div className="overflow-x-auto" tabIndex={0}>
+    <div className="ui-table-frame overflow-x-auto" tabIndex={0}>
       <table className={clsx("ui-table", className)} {...props} />
     </div>
   );

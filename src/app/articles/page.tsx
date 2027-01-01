@@ -9,6 +9,7 @@ import { plural } from "@/lib/utils";
 import {
   EmptyState,
   Field,
+  LinkButton,
   Page,
   PagePreview,
   PageShelf,
@@ -159,23 +160,19 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       {totalPages > 1 ? (
         <nav
           aria-label="page navigation"
-          className="mt-4 flex items-center justify-between gap-3 text-[13px]"
+          className="flex items-center justify-between gap-2 text-sm"
         >
           <div>
             {page > 1 ? (
-              <Link className="font-medium" href={filterHref(page - 1)} rel="prev">
-                previous
-              </Link>
+              <LinkButton href={filterHref(page - 1)} rel="prev">Previous</LinkButton>
             ) : null}
           </div>
           <span className="text-muted">
-            page {page.toLocaleString()} of {totalPages.toLocaleString()}
+            <span className="sr-only">Page </span>{page.toLocaleString()} of {totalPages.toLocaleString()}
           </span>
           <div>
             {page < totalPages ? (
-              <Link className="font-medium" href={filterHref(page + 1)} rel="next">
-                next
-              </Link>
+              <LinkButton href={filterHref(page + 1)} rel="next">Next</LinkButton>
             ) : null}
           </div>
         </nav>
