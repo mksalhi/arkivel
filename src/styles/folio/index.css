@@ -288,6 +288,16 @@ html[data-skin="folio"]:not([data-site-mode="media"]) {
     li::marker { color: var(--color-muted); font-variant-numeric: tabular-nums; }
   }
   .ui-disclosure-body { padding: 0.25rem 1.5rem 1.5rem; font-size: 1rem; line-height: 1.65; }
+  .graph-explorer .ui-page-header { flex-flow: row wrap; align-items: center; }
+  .graph-explorer .ui-page-actions { gap: 0.75rem; }
+  .graph-canvas {
+    background: var(--color-surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-surface);
+  }
+  .graph-canvas svg text { font-weight: 550; }
+  .graph-canvas svg line { stroke-width: 1.75px; }
+  .graph-tooltip { border-radius: var(--radius-control); box-shadow: var(--shadow-overlay); }
   .tag-cloud {
     display: grid;
     grid-template-columns: repeat(auto-fill,minmax(min(14rem,100%),1fr));
