@@ -3,6 +3,7 @@
 @import "./document.css";
 @import "./revisions.css";
 @import "./account.css";
+@import "./collections.css";
 @import "./tools.css";
 
 html[data-skin="folio"]:not([data-site-mode="media"]) {

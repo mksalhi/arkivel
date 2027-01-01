@@ -1,0 +1,13 @@
+html[data-skin="folio"]:not([data-site-mode="media"]) {
+  .collection-icon {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    border-radius: var(--radius-control);
+  }
+  .ui-page-header:has(+ :is(.collections-view, .collections-form)) .ui-page-kicker:not(:has(a)) { display: none; }
+
+  .collections-index-form, .collections-new-view { display: grid; grid-template-columns: minmax(0,1fr); gap: 1.125rem; }
+  .collections-index-form-actions .ui-button { flex: 1; }
+}
