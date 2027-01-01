@@ -1,19 +1,21 @@
 # changelog
 
-## unreleased
+## 2.0.0
 
-- **breaking** — replace `ARKIVEL_SITE_MODE` with `ARKIVEL_PRESET` and rebuild. An unset preset starts a wiki. Docs and media now have their own module defaults. Existing saved selections still apply.
-- **breaking** — replace the kits and modules admin pages and endpoints with `/admin/setup` and `/api/admin/setup`. The public v1 contract is unchanged.
-- preview and add collections, views, links, optional examples and required module changes in one transaction. Setup preserves existing collections and never disables other modules.
-- redesign Folio around a shared reading and editing column, a collapsible sidebar and an outline that opens first on pages with headings
-- share page layouts, lists, filters and form controls across the wiki and docs shells. Preview the [UI SDK](docs/ui.md) at `/ui` during development.
+### upgrade from 1.1.0
 
-- remove leftover settings: user preferences other than skin, maintenance / read-only / background-task modes, the `ADMIN_SECRET` development bypass, the Vercel build and Blob storage paths, kit skin recommendations, and the unused `NEXT_PUBLIC_APP_VERSION`
-- define public branding defaults once in `src/lib/config.ts`; Compose and the Dockerfile only pass values through
-- drop the duplicate prisma seed, the unwired media release check, and the design qa screenshots
-- move deployment files under `deploy/`, the architecture note under `docs/`, and the design note under `.agents/`
-- rewrite the docs to describe the current behavior only; the in-app `/help` and `/features` pages replace `docs/help.md` and `docs/features.md`
-- move the Dockerfile and Compose stack under `deploy/docker/` and add vps, fly, railway, render, and vercel deployment configs next to them
+- **Breaking** Replace `ARKIVEL_SITE_MODE` with `ARKIVEL_PRESET` and rebuild. An unset preset starts a wiki. Docs and media have new module defaults. Saved module selections still apply.
+- **Breaking** Use `/admin/setup` and `/api/admin/setup` in place of the kits and modules admin pages and endpoints. The public v1 API and database schema are unchanged.
+- **Breaking** The Dockerfile and Compose file moved to `deploy/docker/`. [Keep your project name and database settings](deploy/docker/README.md#upgrade-from-110) to reuse existing volumes.
+- The dedicated Vercel build and Blob storage paths were removed. Use [persistent storage](deploy/vercel/README.md) for uploads.
+
+### changes
+
+- Combine six presets in Setup. Preview new collections, views, links, optional examples and required module changes before applying them in one transaction.
+- Read and edit in the same column in Folio. Collapse the sidebar or jump to a heading from the outline.
+- Wiki and Docs share layouts, lists, filters and form controls. Preview the [UI SDK](docs/ui.md) at `/ui` during development.
+- Branding defaults live in `src/lib/config.ts`. Settings retain the skin preference. The `ADMIN_SECRET` development bypass, unused modes and `NEXT_PUBLIC_APP_VERSION` were removed.
+- Find [deployment guides](deploy/README.md) under `deploy/` and the user guides at `/help` and `/features`.
 
 ## 1.1.0
 

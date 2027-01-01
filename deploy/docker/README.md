@@ -31,7 +31,7 @@ Rename `ARKIVEL_SITE_MODE` to `ARKIVEL_PRESET` before rebuilding.
 ## run the published image
 
 ```sh
-ARKIVEL_IMAGE=ghcr.io/mksalhi/arkivel:v1.1.0 \
+ARKIVEL_IMAGE=ghcr.io/mksalhi/arkivel:v2.0.0 \
   docker compose -f deploy/docker/compose.yml --env-file .env up -d --no-build
 ```
 
