@@ -1,4 +1,3 @@
-import { DEFAULT_PREFERENCES } from "../src/lib/preferences";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -26,9 +25,10 @@ test.describe("documentation reading", () => {
 
   for (const skin of ["editorial", "compact"]) {
     test(`${skin} persists and works in light and dark`, async ({ page }) => {
-      await page.route("**/api/preferences", route => route.fulfill({ json: DEFAULT_PREFERENCES }));
-      await page.goto("/settings");
-      await page.locator(`input[name="skin"][value="${skin}"]`).check();
+      await page.goto("/");
+      const menu = page.getByRole("button", { name: "Open navigation", exact: true });
+      if (await menu.isVisible()) await menu.click();
+      await page.getByRole("combobox", { name: "reader skin" }).selectOption(skin);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-skin", skin);
       for (const theme of ["light", "dark"]) {

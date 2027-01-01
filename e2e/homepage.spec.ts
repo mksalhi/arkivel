@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { DEFAULT_PREFERENCES } from "../src/lib/preferences";
 
 const folio = (process.env.NEXT_PUBLIC_ARKIVEL_SKIN ?? "folio") === "folio";
 
@@ -66,13 +65,13 @@ test.describe("focused core navigation", () => {
     const expectedName = process.env.NEXT_PUBLIC_ARKIVEL_NAME?.trim() || "Arkivel";
     const expectedBaseUrl = process.env.NEXT_PUBLIC_BASE_URL?.trim() || "http://localhost:3000";
     const expectedLogo = process.env.NEXT_PUBLIC_ARKIVEL_LOGO?.trim() || "/brand/arkivel-logo.png";
-    // Exercise the hydrated controls without a saved account skin overriding the site default.
-    await page.route("**/api/preferences", async (route) => {
-      expect(route.request().method()).toBe("GET");
-      await route.fulfill({ json: DEFAULT_PREFERENCES });
-    });
     await context.clearCookies({ name: "arkivel-skin" });
     await page.goto("/settings");
+    await page.locator("main").getByRole("link", { name: "Log in", exact: true }).click();
+    await page.getByLabel("username", { exact: true }).fill("smoke-admin");
+    await page.getByLabel("password", { exact: true }).fill(process.env.SMOKE_ADMIN_PASSWORD || "arkivel-smoke-admin");
+    await page.getByRole("button", { name: "log in", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
     const siteDefault = page.getByRole("radio", { name: /^site default \(/ });
     await expect(siteDefault).toHaveAccessibleName(new RegExp(`^site default \\(${expectedSkin}\\)`));
     await page.locator(`input[name="skin"][value="${otherSkin}"]`).check();

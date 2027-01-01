@@ -1,12 +1,14 @@
 "use client";
 
+import { useLoggedIn } from "@/components/AdminContext";
 import { FormEvent, useEffect, useState } from "react";
 import { useToast } from "@/components/Toast";
+import { SignInPage } from "@/components/SignInPage";
 import { Button, CodeBlock, EmptyState, Field, IndexList, IndexRow, InlineCode, Input, LoadingState, Notice, Page, PageHeader, Select } from "@/components/ui";
 import type { ApiTokenSummary } from "@/lib/api-tokens";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
-const TRAIL = [TRAIL_ROOTS.settings, { label: "api tokens" }];
+const TRAIL = [TRAIL_ROOTS.settings, { label: "API tokens" }];
 const EXPIRIES: { value: string; label: string }[] = [
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" },
@@ -19,6 +21,10 @@ function when(value: string | null, fallback: string) {
 }
 
 export default function TokensPage() {
+  return useLoggedIn() ? <Tokens /> : <SignInPage trail={TRAIL} />;
+}
+
+function Tokens() {
   const { addToast } = useToast();
   const [tokens, setTokens] = useState<ApiTokenSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,8 +90,8 @@ export default function TokensPage() {
   return (
     <Page trail={TRAIL} width="narrow">
       <PageHeader
-        title="api tokens"
-        description="give scripts and apps access to the api with your account permissions."
+        title="API tokens"
+        description="Give scripts and apps access to the API with your account permissions."
       />
 
       <form onSubmit={create} className="grid items-start gap-3 sm:grid-cols-[1fr_10rem]">
@@ -118,7 +124,7 @@ export default function TokensPage() {
       {loading ? (
         <LoadingState />
       ) : tokens.length === 0 ? (
-        <EmptyState title="no tokens yet" description="create one above to use the api from a script or another app." />
+        <EmptyState title="No tokens yet" description="Tokens you create will appear here." />
       ) : (
         <IndexList aria-label="your api tokens">
           {tokens.map((token) => (
