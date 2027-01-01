@@ -1,22 +1,20 @@
 import type { Prisma } from "@prisma/client";
-import Form from "next/form";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { ARTICLE_STATUSES, isArticleStatus } from "@/lib/article-status";
 import { articleVisibilityFilter } from "@/lib/article-visibility";
 import { isAdmin } from "@/lib/auth";
 import { TRAIL_ROOTS } from "@/lib/trail";
-import { formatDate, plural } from "@/lib/utils";
+import { plural } from "@/lib/utils";
 import {
-  Button,
-  Field,
-  IndexList, IndexRow,
   EmptyState,
-  LinkButton,
+  Field,
   Page,
-  PageHeader,
+  PagePreview,
+  PageShelf,
   Select,
 } from "@/components/ui";
+import PagesHeader from "./PagesHeader";
 
 const PAGE_SIZE = 20;
 type ArticlesPageProps = {
@@ -107,22 +105,15 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
   return (
     <Page trail={[TRAIL_ROOTS.library, { label: "all pages" }]}>
-      <PageHeader
-        title="all pages"
-        description={`${plural(total, "page", "pages")}${
-          category || tag || status ? " matching these filters" : " in the index"
-        }.`}
-        actions={canViewDrafts ? (
-          <>
-            <LinkButton href="/articles/new" variant="primary">
-              new page
-            </LinkButton>
-            <LinkButton href="/recent-changes">recent changes</LinkButton>
-          </>
-        ) : undefined}
-      />
-
-      <Form key={filterHref(1)} action="/articles" className="ui-filter-form" role="search" aria-label="filter pages">
+      <PagesHeader
+        key={filterHref(1)}
+        admin={canViewDrafts}
+        filters={[
+          categories.find(item => item.slug === category)?.name ?? category,
+          tag && `#${tags.find(item => item.slug === tag)?.name ?? tag}`,
+          status,
+        ].filter(Boolean)}
+      >
         <Field htmlFor="filter-space" label="space">
           <Select id="filter-space" defaultValue={category} name="category">
             <option value="">all spaces</option>
@@ -143,11 +134,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
             </Select>
           </Field>
         )}
-        <div className="flex items-center gap-3">
-          <Button type="submit">filter</Button>
-          {(category || tag || status) && <Link href="/articles">clear</Link>}
-        </div>
-      </Form>
+      </PagesHeader>
 
       {articles.length === 0 ? (
         <EmptyState
@@ -155,24 +142,18 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
           description={category || tag || status ? "clear the filters to see all pages." : "published pages will appear here."}
         />
       ) : (
-        <IndexList ordered aria-label="pages">
-          {articles.map((article) => (
-            <IndexRow
+        <PageShelf title={plural(total, "page", "pages")} label="pages">
+          {articles.map(article => (
+            <PagePreview
               key={article.id}
-              href={`/articles/${article.slug}`}
-              title={article.title}
-              detail={article.excerpt}
-              meta={<>
-                {article.category && (
-                  <Link href={articlesHref({ category: article.category.slug })}>{article.category.name}</Link>
-                )}
-                {article.tags.map(({ tag }) => <Link key={tag.id} href={articlesHref({ tag: tag.slug })}>#{tag.name}</Link>)}
-                {canViewDrafts && <Link href={articlesHref({ status: article.status })}>{article.status}</Link>}
-                <time dateTime={article.updatedAt.toISOString()}>{formatDate(article.updatedAt)}</time>
-              </>}
-            />
+              page={article}
+              spaceHref={article.category ? articlesHref({ category: article.category.slug }) : undefined}
+            >
+              {article.tags.map(({ tag }) => <Link key={tag.id} href={articlesHref({ tag: tag.slug })}>#{tag.name}</Link>)}
+              {canViewDrafts && <Link href={articlesHref({ status: article.status })}>{article.status}</Link>}
+            </PagePreview>
           ))}
-        </IndexList>
+        </PageShelf>
       )}
 
       {totalPages > 1 ? (
