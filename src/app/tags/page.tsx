@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { isAdmin } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { EmptyState, LinkButton, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 export default async function TagsPage() {
-  const tags = await prisma.tag.findMany({
-    include: { _count: { select: { articles: true } } },
-    orderBy: { name: "asc" },
-  });
+  const [tags, admin] = await Promise.all([
+    prisma.tag.findMany({
+      include: { _count: { select: { articles: true } } },
+      orderBy: { name: "asc" },
+    }),
+    isAdmin(),
+  ]);
 
   const maxCount = Math.max(...tags.map((t) => t._count.articles), 1);
 
@@ -23,13 +27,13 @@ export default async function TagsPage() {
       <PageHeader
         title="tags"
         description={`${tags.length} tags in the wiki`}
+        actions={admin && <LinkButton href="/admin/tags" variant="primary">manage tags</LinkButton>}
       />
 
       {tags.length === 0 ? (
         <EmptyState
           title="no tags yet"
           description="tags are created when you add them to a page."
-          actions={<LinkButton href="/articles/new">new page</LinkButton>}
         />
       ) : (
         <div className="tag-cloud">

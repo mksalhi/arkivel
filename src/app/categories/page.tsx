@@ -1,7 +1,6 @@
 import Link from "next/link";
 import prisma from "@/lib/prisma";
-import CategoryManager from "@/components/CategoryManager";
-import TagManager from "@/components/TagManager";
+import { isAdmin } from "@/lib/auth";
 import { EmptyState, LinkButton, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { plural } from "@/lib/utils";
@@ -31,7 +30,7 @@ async function getCategoryTree() {
 }
 
 export default async function CategoriesPage() {
-  const categories = await getCategoryTree();
+  const [categories, admin] = await Promise.all([getCategoryTree(), isAdmin()]);
   const categoryCount = countCategoryNodes(categories);
   const articleCount = countCategoryArticles(categories);
 
@@ -50,6 +49,7 @@ export default async function CategoriesPage() {
           <>
             <LinkButton href="/articles">all pages</LinkButton>
             <LinkButton href="/tags">tags</LinkButton>
+            {admin && <LinkButton href="/admin/categories" variant="primary">manage spaces</LinkButton>}
           </>
         }
       />
@@ -57,7 +57,7 @@ export default async function CategoriesPage() {
       {categories.length === 0 ? (
         <EmptyState
           title="no spaces yet"
-          description="spaces group related pages. create the first one below."
+          description="spaces group related pages together."
         />
       ) : (
         <div className="category-tree">
@@ -66,12 +66,6 @@ export default async function CategoriesPage() {
           ))}
         </div>
       )}
-
-      {/* Admin-only create form (client component) */}
-      <CategoryManager />
-
-      {/* Admin-only tag management */}
-      <TagManager />
     </Page>
   );
 }
