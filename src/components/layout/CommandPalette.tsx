@@ -1,14 +1,16 @@
 "use client";
 
+import { CornerDownLeft, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useAdmin, useLoggedIn } from "@/components/AdminContext";
-import { applySkin, currentSkin, SKINS } from "@/lib/skin";
+import { useSkin } from "@/components/SkinContext";
+import { SearchIcon } from "@/components/icons";
+import { applySkin, SKINS } from "@/lib/skin";
 import { toggleTheme } from "@/lib/theme";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { useScrollLock } from "@/lib/useScrollLock";
-import type { WikiSkin } from "@/lib/config";
 import { useEnabledModules } from "@/modules/client";
 import { composeCommands } from "@/modules/navigation";
 
@@ -45,7 +47,7 @@ function matches(query: string, label: string, keywords: string[]): boolean {
   return label.toLowerCase().includes(query) || keywords.some((keyword) => keyword.toLowerCase().includes(query));
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
+export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   const tag = target.tagName;
@@ -66,7 +68,7 @@ export default function CommandPalette() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [skin, setSkin] = useState<WikiSkin>("folio");
+  const skin = useSkin();
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -80,7 +82,6 @@ export default function CommandPalette() {
     setResults([]);
     setSearching(false);
     setActiveIndex(0);
-    setSkin(currentSkin());
     setOpen(true);
   }, []);
 
@@ -96,14 +97,11 @@ export default function CommandPalette() {
       if (open) close();
       else openPalette();
     }
-    function onOpenRequest() {
-      openPalette();
-    }
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener(OPEN_PALETTE_EVENT, onOpenRequest);
+    window.addEventListener(OPEN_PALETTE_EVENT, openPalette);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener(OPEN_PALETTE_EVENT, onOpenRequest);
+      window.removeEventListener(OPEN_PALETTE_EVENT, openPalette);
     };
   }, [open, close, openPalette]);
 
@@ -229,13 +227,15 @@ export default function CommandPalette() {
 
   function onQueryChange(value: string) {
     setQuery(value);
+    if (value.trim() === trimmedQuery) return;
     setActiveIndex(0);
-    const ready = value.trim().length >= MIN_QUERY_LENGTH;
-    setSearching(ready);
-    if (!ready) setResults([]);
+    setSearching(value.trim().length >= MIN_QUERY_LENGTH);
+    setResults([]);
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key !== "Escape" && event.target !== inputRef.current) return;
     switch (event.key) {
       case "Escape":
         event.preventDefault();
@@ -252,12 +252,12 @@ export default function CommandPalette() {
         if (items.length) setActiveIndex((highlighted - 1 + items.length) % items.length);
         return;
       case "Home":
-        if (isEditableTarget(event.target) && query) return;
+        if (query) return;
         event.preventDefault();
         setActiveIndex(0);
         return;
       case "End":
-        if (isEditableTarget(event.target) && query) return;
+        if (query) return;
         event.preventDefault();
         setActiveIndex(Math.max(items.length - 1, 0));
         return;
@@ -286,6 +286,7 @@ export default function CommandPalette() {
         aria-modal="true"
         aria-label="Command palette"
       >
+        {skin === "folio" && <span className="command-palette-search-icon"><SearchIcon /></span>}
         <input
           ref={inputRef}
           className="command-palette-input"
@@ -304,6 +305,12 @@ export default function CommandPalette() {
           autoCapitalize="off"
           spellCheck={false}
         />
+
+        {skin === "folio" && (
+          <button type="button" className="command-palette-close" onClick={close} aria-label="Close command palette">
+            <X size={16} aria-hidden />
+          </button>
+        )}
 
         <div id="command-palette-list" className="command-palette-list" role="listbox" aria-label="Results">
           {sections.map((section) => {
@@ -346,6 +353,7 @@ export default function CommandPalette() {
                     >
                       <span className="command-palette-option-label">{item.label}</span>
                       {item.detail && <span className="command-palette-option-detail">{item.detail}</span>}
+                      {skin === "folio" && selected && <CornerDownLeft size={14} aria-hidden />}
                     </div>
                   );
                 })}

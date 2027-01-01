@@ -1,20 +1,4 @@
-.wiki-sidebar-brand {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  color: var(--color-heading);
-}
-
 .wiki-layout {
-  min-width: 0;
-}
-
-.wiki-sidebar {
-  left: 0;
-  border-right: 1px solid var(--color-border);
-}
-
-.wiki-content-shell {
   min-width: 0;
 }
 
@@ -33,6 +17,8 @@
 }
 
 .wiki-sidebar-brand-mark {
+  width: 2.6rem;
+  height: 2.2rem;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -58,23 +44,12 @@
   filter: invert(1);
 }
 
-.wiki-sidebar-brand {
-  width: 100%;
-  gap: 0.6rem;
-  text-align: left;
-}
-
-.wiki-sidebar-brand-mark {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-
 /* iOS Safari zooms the page when a focused form control is under 16px.
-   Keep every native control at 16px on phones so focus never zooms. */
+   The article title already exceeds that size. */
 @media (max-width: 767px) {
   input,
   select,
-  textarea {
+  textarea:not(.editor-document-title) {
     font-size: 16px !important;
   }
 
@@ -235,11 +210,14 @@ body {
 }
 
 /* Only the navigation scrolls; the workspace row and footer stay pinned. */
-.wiki-sidebar-scroll {
-  display: flex;
+.wiki-sidebar-navigation {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
   min-height: 0;
   flex: 1 1 auto;
-  flex-direction: column;
+  gap: 2rem;
+  padding: 0 1.7rem 2rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -247,16 +225,15 @@ body {
 /* Workspace row: mark + wiki name. The wiki skin keeps its larger mark. */
 .wiki-sidebar-brand {
   display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-heading);
   width: fit-content;
   max-width: calc(100% - 3.4rem);
   margin: 2.8rem 0 2.1rem 1.7rem;
   padding: 0;
   border: 0;
-}
-
-.wiki-sidebar-brand-mark {
-  width: 2.6rem;
-  height: 2.2rem;
 }
 
 /* The wiki's name is operator-authored; keep its casing in both skins. */
@@ -269,12 +246,6 @@ body {
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.wiki-sidebar-navigation {
-  display: grid;
-  gap: 2rem;
-  padding: 0 1.7rem 2rem;
 }
 
 /* Header row: the title, or a hairline divider once the folio rail collapses. */
@@ -353,7 +324,7 @@ html[data-skin="wiki"] .wiki-sidebar-link-icon {
   min-width: 0;
   align-items: center;
   border-radius: 0.55rem;
-  padding-left: calc(var(--depth) * 1.1rem);
+  padding-inline-start: calc(var(--depth) * 1.1rem);
 }
 
 .wiki-sidebar-row:hover,
@@ -368,7 +339,7 @@ html[data-skin="wiki"] .wiki-sidebar-link-icon {
   flex: 1 1 auto;
   border-radius: 0;
   background: transparent;
-  padding-left: 0.35rem;
+  padding-inline-start: 0.35rem;
 }
 
 .wiki-sidebar-row:hover > .wiki-sidebar-link,
@@ -467,7 +438,7 @@ html[data-skin="wiki"] .wiki-sidebar-chevron-open::before {
 .wiki-sidebar-footer-row {
   justify-content: space-between;
   gap: 0.75rem;
-  padding-left: 1rem;
+  padding-inline-start: 1rem;
 }
 
 .wiki-sidebar-footer-copy {
@@ -503,19 +474,6 @@ html[data-skin="wiki"] .wiki-sidebar-chevron-open::before {
   margin-top: 0;
 }
 
-/* Collapse toggle: a navigation row that happens to be a button. Only the
-   folio skin has a collapse mode; the classic skin never shows it. */
-.wiki-sidebar-collapse-toggle {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
 html:not([data-skin="folio"]) .wiki-sidebar-collapse-toggle {
   display: none;
 }
@@ -536,7 +494,9 @@ html:not([data-skin="folio"]) .wiki-sidebar-collapse-toggle {
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
-
+  max-width: min(22rem, 70vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wiki-main-menu-button,
@@ -572,13 +532,32 @@ html:not([data-skin="folio"]) .wiki-sidebar-collapse-toggle {
     height: 100dvh;
     min-height: 0;
     flex-basis: auto;
+    visibility: hidden;
     transform: translateX(-102%);
-    transition: transform 0.2s ease;
     box-shadow: 1.25rem 0 3rem rgba(0, 0, 0, 0.12);
   }
 
   .wiki-sidebar-open {
+    visibility: visible;
     transform: translateX(0);
+  }
+
+  .wiki-sidebar-close {
+    position: absolute;
+    inset-block-start: max(0.375rem, env(safe-area-inset-top));
+    inset-inline-end: 0.625rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-muted);
+    border-radius: var(--radius-control);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wiki-sidebar {
+      transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1), visibility 180ms;
+    }
   }
 
   /* The drawer never collapses; the toggle only belongs to the desktop rail. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Dropdown, DropdownItem, DropdownLink, IconButton } from "@/components/ui";
@@ -11,23 +12,13 @@ type User = {
   role: string;
 } | null;
 
-function UserIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-    </svg>
-  );
-}
-
-
 export default function UserMenu() {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<User>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -38,24 +29,23 @@ export default function UserMenu() {
         setIsAdmin(!!data.admin);
         setUser(data.user ?? null);
         setRegistrationOpen(data.registrationOpen === true);
-        setLoaded(true);
       })
-      .catch(() => setLoaded(true));
+      .catch(() => setUser(null));
   }, [pathname]);
 
   // Close on outside click or Escape
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      if (e.target instanceof Node && !ref.current?.contains(e.target)) {
         setOpen(false);
       }
     }
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        e.stopPropagation();
         setOpen(false);
-        // IconButton does not forward refs; the trigger is the wrapper's direct button child.
-        ref.current?.querySelector<HTMLButtonElement>(":scope > button")?.focus();
+        trigger.current?.focus();
       }
     }
     document.addEventListener("mousedown", handleClick);
@@ -74,25 +64,22 @@ export default function UserMenu() {
     setIsAdmin(false);
   }
 
-  const initials = user?.displayName
-    ? user.displayName.slice(0, 2).toUpperCase()
-    : user?.username
-    ? user.username.slice(0, 2).toUpperCase()
-    : null;
+  const initials = (user?.displayName || user?.username)?.slice(0, 2).toUpperCase();
 
   return (
     <div ref={ref} className="relative">
       <IconButton
+        ref={trigger}
         label="user menu"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {loaded && initials ? (
+        {initials ? (
           <span className="flex items-center justify-center w-5 h-5 rounded-full bg-heading text-surface text-[9px] font-bold leading-none">
             {initials}
           </span>
         ) : (
-          <UserIcon />
+          <UserRound size={16} aria-hidden />
         )}
       </IconButton>
 

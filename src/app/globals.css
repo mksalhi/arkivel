@@ -33,6 +33,7 @@
 @import "../styles/modes.css";
 @import "../styles/command-palette.css";
 @import "../styles/folio.css";
+@import "../styles/folio-navigation.css";
 @import "../styles/collections.css";
 @import "../styles/collection-picker.css";
 @import "../styles/media.css";
