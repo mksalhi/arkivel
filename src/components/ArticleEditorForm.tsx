@@ -6,7 +6,7 @@ import CategorySelect, { type CategoryOption } from "@/components/CategorySelect
 import { useSkin } from "@/components/SkinContext";
 import TagPicker from "@/components/TagPicker";
 import TiptapEditor, { type TiptapEditorHandle } from "@/components/editor/TiptapEditor";
-import { Button, Field, Input, LinkButton, Page, PageHeader, Select, ToggleSwitch } from "@/components/ui";
+import { Button, Field, Input, Page, PageHeader, Select, ToggleSwitch } from "@/components/ui";
 import type { TrailItem } from "@/lib/trail";
 
 export type ArticleEditorAutoSaveStatus = "clean" | "unsaved" | "saved" | "restored";
@@ -266,16 +266,7 @@ function DocumentEditor({
   deleteAction,
 }: ArticleEditorFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const titleRef = useRef<HTMLTextAreaElement>(null);
   useSaveShortcut(formRef);
-
-  // The title is a textarea that grows with its text, so a long title wraps like a heading.
-  useEffect(() => {
-    const element = titleRef.current;
-    if (!element) return;
-    element.style.height = "0px";
-    element.style.height = `${element.scrollHeight}px`;
-  }, [title]);
 
   const formId = "article-document-form";
 
@@ -287,10 +278,8 @@ function DocumentEditor({
       className="editor-page"
       chromeActions={
         <>
-          <span className="editor-autosave" aria-live="polite">{AUTOSAVE_COPY[autoSaveStatus]}</span>
-          {articleLinks && <LinkButton href={articleLinks.history}>history</LinkButton>}
           <Button onClick={onCancel}>cancel</Button>
-          <Button type="submit" form={formId} variant="primary" disabled={saving}>
+          <Button type="submit" form={formId} variant="primary" disabled={saving} aria-keyshortcuts="Meta+S Control+S">
             {saving ? savingLabel : submitLabel}
           </Button>
         </>
@@ -298,13 +287,13 @@ function DocumentEditor({
     >
       <form ref={formRef} id={formId} onSubmit={onSubmit} className="editor-document-page">
         <textarea
-          ref={titleRef}
           id="article-title"
           className="editor-document-title"
+          dir="auto"
           value={title}
           onChange={(event) => onTitleChange(event.target.value.replace(/\n/g, " "))}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
               editorRef.current?.focus("start");
             }
@@ -317,6 +306,10 @@ function DocumentEditor({
           spellCheck
         />
 
+        <div className="editor-document-meta">
+          <span aria-live="polite">{AUTOSAVE_COPY[autoSaveStatus]}</span>
+          {articleLinks && <Link href={articleLinks.history}>history</Link>}
+        </div>
         <dl className="editor-props" aria-label="page properties">
           <div className="editor-prop">
             <dt><label htmlFor="article-category">space</label></dt>
@@ -325,7 +318,7 @@ function DocumentEditor({
           <div className="editor-prop">
             <dt id="article-tags-label">tags</dt>
             <dd>
-              <div role="group" aria-labelledby="article-tags-label">
+              <div role="group" aria-labelledby="article-tags-label" className="editor-tags">
                 <TagPicker selectedTagIds={tagIds} onChange={onTagChange} />
               </div>
             </dd>
@@ -394,7 +387,7 @@ function DocumentEditor({
 
         <div className="editor-document-foot">
           <span className="editor-document-hint">
-            <kbd>⌘S</kbd> saves · <kbd>/</kbd> inserts a block · select text to format
+            <kbd>⌘S</kbd> or <kbd>Ctrl+S</kbd> saves · <kbd>/</kbd> inserts a block · select text to format
           </span>
           {deleteAction && (
             <button
