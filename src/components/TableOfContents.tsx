@@ -1,3 +1,5 @@
+import { stripHtml } from "@/lib/utils";
+
 type TocEntry = {
   level: number;
   text: string;
@@ -9,7 +11,7 @@ type Props = {
 };
 
 export default function TableOfContents({ html }: Props) {
-  const headings = extractHeadings(html);
+  const { headings } = indexHeadings(html);
 
   if (headings.length < 3) return null;
 
@@ -17,8 +19,8 @@ export default function TableOfContents({ html }: Props) {
     <div className="wiki-toc">
       <div className="wiki-toc-title">contents</div>
       <ol>
-        {headings.map((h, i) => (
-          <li key={i} style={{ marginInlineStart: `${(h.level - 1) * 0.75}rem` }}>
+        {headings.map(h => (
+          <li key={h.id} style={{ marginInlineStart: `${(h.level - 1) * 0.75}rem` }}>
             <a href={`#${h.id}`}>{h.text}</a>
           </li>
         ))}
@@ -27,40 +29,24 @@ export default function TableOfContents({ html }: Props) {
   );
 }
 
-function extractHeadings(html: string): TocEntry[] {
-  const entries: TocEntry[] = [];
-  const regex = /<h([1-6])[^>]*>(.*?)<\/h[1-6]>/gi;
-  let match;
+export function indexHeadings(html: string) {
+  const headings: TocEntry[] = [];
+  const ids = new Set<string>();
+  const content = html.replace(/<h([1-6])\b([^>]*)>([\s\S]*?)<\/h\1>/gi, (match, level: string, attrs: string, inner: string) => {
+    const text = stripHtml(inner);
+    if (!text) return match;
 
-  while ((match = regex.exec(html)) !== null) {
-    const level = parseInt(match[1], 10);
-    const text = match[2].replace(/<[^>]*>/g, "").trim();
-    if (!text) continue;
+    const existing = attrs.match(/\sid\s*=\s*["']([^"']+)["']/i)?.[1];
+    const base = text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-|-$/g, "") || "section";
+    let id = existing || base;
+    for (let suffix = 2; ids.has(id); suffix++) id = `${base}-${suffix}`;
+    ids.add(id);
+    headings.push({ level: Number(level), text, id });
+    if (id === existing) return match;
 
-    const id = text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-
-    entries.push({ level, text, id });
-  }
-
-  return entries;
-}
-
-/**
- * Adds id attributes to headings in HTML for anchor linking from TOC.
- */
-export function addHeadingIds(html: string): string {
-  return html.replace(/<h([1-6])([^>]*)>(.*?)<\/h[1-6]>/gi, (match, level, attrs, content) => {
-    const text = content.replace(/<[^>]*>/g, "").trim();
-    const id = text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-
-    // Don't add if id already exists
-    if (attrs.includes("id=")) return match;
-    return `<h${level}${attrs} id="${id}">${content}</h${level}>`;
+    const rest = attrs.replace(/\sid\s*=\s*("[^"]*"|'[^']*')/i, "");
+    return `<h${level}${rest} id="${id}">${inner}</h${level}>`;
   });
+
+  return { headings, content };
 }

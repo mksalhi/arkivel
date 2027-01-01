@@ -1,4 +1,4 @@
-import { addHeadingIds } from "@/components/TableOfContents";
+import { indexHeadings } from "@/components/TableOfContents";
 
 type FootnotePresentation = "reader" | "share";
 
@@ -42,7 +42,8 @@ export function prepareArticleHtml(
   html: string,
   footnotePresentation: FootnotePresentation = "reader",
 ): string {
-  return addHeadingIds(appendFootnoteSection(html, footnotePresentation));
+  const { content } = indexHeadings(appendFootnoteSection(html, footnotePresentation));
+  return content.replace(/<pre(?=[\s>])(?![^>]*\stabindex\s*=)/gi, '<pre tabindex="0"');
 }
 
 export default function ArticleContent({

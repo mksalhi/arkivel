@@ -8,8 +8,9 @@
 }
 
 /* Inline prose links need underline for accessibility (axe link-in-text-block) */
-html:not([data-site-mode="media"]) :is(.wiki-portal-body a, .wiki-content p a, p a) {
+html:not([data-site-mode="media"]) :is(.wiki-portal-body a, .article-reader-content a, p a) {
   text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .wiki-portal-body .wiki-compact-list-title,

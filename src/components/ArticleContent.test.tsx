@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import ArticleContent, { prepareArticleHtml } from "./ArticleContent";
+import TableOfContents from "./TableOfContents";
 
 const html = '<h2>Core notes</h2><span class="footnote-ref" data-footnote="durable note"></span>';
 
@@ -17,6 +18,16 @@ describe("ArticleContent", () => {
     expect(output).toContain(
       '<div class="footnote-section"><div class="footnote-section-title">notes</div><div class="footnote-item" style="padding-left:1.5rem"><sup style="position:absolute;left:0;font-weight:700;color:var(--color-accent)">[1]</sup> durable note</div></div>',
     );
+  });
+
+  it("links repeated and non-Latin headings to their own sections", () => {
+    const body = '<h2 id="intro">Welcome</h2><h2>قبل الشروق</h2><h3>قبل الشروق</h3>';
+    const article = document.createElement("article");
+    article.innerHTML = renderToStaticMarkup(<><TableOfContents html={body} /><ArticleContent html={body} /></>);
+    const links = Array.from(article.querySelectorAll("a"), link => link.getAttribute("href"));
+    const anchors = Array.from(article.querySelectorAll("h2, h3"), heading => `#${heading.id}`);
+    expect(links).toEqual(["#intro", "#قبل-الشروق", "#قبل-الشروق-2"]);
+    expect(links).toEqual(anchors);
   });
 
   it("preserves the share preview footnote markup", () => {
