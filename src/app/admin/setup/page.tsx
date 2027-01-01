@@ -10,7 +10,7 @@ export const metadata = { title: "setup" };
 export default async function SetupPage() {
   const admin = await isAdmin();
   return (
-    <Page trail={[TRAIL_ROOTS.admin, { label: "setup" }]}>
+    <Page trail={[TRAIL_ROOTS.admin, { label: "setup" }]} width="narrow">
       <PageHeader title="setup" kicker={admin && `${preset.name} preset`} />
       {admin ? <SetupControls setup={await getSetup()} /> : (
         <EmptyState title="admin access required" actions={<LinkButton href="/login">log in</LinkButton>} />

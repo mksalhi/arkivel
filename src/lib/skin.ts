@@ -9,7 +9,7 @@ export const SKIN_LABELS: Record<WikiSkin, { name: string; description: string }
   compact: { name: "compact", description: "a dense workspace with a narrow rail, wide tables, and crisp blue accents" },
   folio: {
     name: "folio",
-    description: "full-viewport document interface with flat surfaces, like a notes app",
+    description: "centered pages, a collapsible sidebar and a reading outline",
   },
   wiki: {
     name: "wiki",
