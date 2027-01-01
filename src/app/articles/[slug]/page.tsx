@@ -1,4 +1,5 @@
 import { preset } from "@/presets";
+import { History, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import DocumentationPager from "@/components/documentation/DocumentationPager";
@@ -6,11 +7,13 @@ import ArticleContent from "@/components/ArticleContent";
 import ArticlePasswordWrapper from "@/components/ArticlePasswordWrapper";
 import ArticleRightSidebar from "@/components/ArticleRightSidebar";
 import InfoboxDisplay from "@/components/InfoboxDisplay";
-import { LinkButton, Page } from "@/components/ui";
+import ArticleReader from "@/components/ArticleReader";
+import { LinkButton } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
 import { canViewArticle } from "@/lib/article-visibility";
 import { config } from "@/lib/config";
 import prisma from "@/lib/prisma";
+import { readingTime } from "@/lib/utils";
 import { resolveQueryBlocks } from "@/lib/queryblocks";
 import { TRAIL_ROOTS, type TrailItem } from "@/lib/trail";
 import { categoryTrail } from "@/lib/trail-server";
@@ -111,19 +114,28 @@ export default async function ArticlePage({ params }: Props) {
   );
 
   return (
-    <Page
-      id="top"
-      className="article-page"
-      width="full"
+    <ArticleReader
+      id={article.id}
+      title={article.title}
+      duration={!article.accessPassword || adminFlag ? readingTime(resolvedContent).text : undefined}
+      space={article.category ? {
+        name: article.category.name, slug: article.category.slug, coverImage: article.category.coverImage,
+      } : undefined}
       trail={trail}
       updatedAt={article.updatedAt}
-      chromeActions={
+      actions={
         <>
-          <LinkButton href={`/articles/${slug}/history`}>history</LinkButton>
-          {adminFlag && <LinkButton href={`/articles/${slug}/edit`} variant="primary">edit</LinkButton>}
+          <LinkButton href={`/articles/${slug}/history`} aria-label="history">
+            <History size={17} aria-hidden /> <span>History</span>
+          </LinkButton>
+          {adminFlag && (
+            <LinkButton href={`/articles/${slug}/edit`} variant="primary">
+              <Pencil size={16} aria-hidden /> Edit
+            </LinkButton>
+          )}
         </>
       }
-      aside={<ArticleRightSidebar slug={slug} backlinks={backlinks} />}
+      context={<ArticleRightSidebar slug={slug} backlinks={backlinks} />}
     >
       <script
         type="application/ld+json"
@@ -141,54 +153,48 @@ export default async function ArticlePage({ params }: Props) {
         }}
       />
 
-      <article className="article-shell article-reader" data-article-id={article.id}>
-        <header className="article-reader-header">
-          <h1 dir="auto">{article.title}</h1>
-        </header>
+      {article.status !== "published" && (
+        <div className="wiki-notice article-reader-notice">
+          <strong>{article.status}</strong>
+          <span>this page has not been published yet.</span>
+        </div>
+      )}
 
-        {article.status !== "published" && (
-          <div className="wiki-notice article-reader-notice">
-            <strong>{article.status}</strong>
-            <span>this page has not been published yet.</span>
-          </div>
+      {article.contentWarnings.length > 0 && (
+        <div className="wiki-notice article-reader-notice">
+          <strong>content note</strong>
+          <span>{article.contentWarnings.join(", ")}</span>
+        </div>
+      )}
+
+      <ArticlePasswordWrapper articleId={article.id} hasPassword={Boolean(article.accessPassword && !adminFlag)}>
+        <ArticleContent
+          className="article-reader-content"
+          dir={article.dir === "rtl" ? "rtl" : "ltr"}
+          html={resolvedContent}
+        />
+
+        {hasPageDetails && (
+          <details className="article-reader-details">
+            <summary>page details</summary>
+            <InfoboxDisplay
+              title={article.title}
+              coverImage={article.coverImage}
+              coverFocalX={article.coverFocalX}
+              coverFocalY={article.coverFocalY}
+              category={article.category}
+              tags={article.tags.map(({ tag }) => tag)}
+              infobox={article.infobox}
+              allCategories={allCategories}
+              createdAt={article.createdAt}
+              updatedAt={article.updatedAt}
+            />
+          </details>
         )}
+      </ArticlePasswordWrapper>
 
-        {article.contentWarnings.length > 0 && (
-          <div className="wiki-notice article-reader-notice">
-            <strong>content note</strong>
-            <span>{article.contentWarnings.join(", ")}</span>
-          </div>
-        )}
-
-        <ArticlePasswordWrapper articleId={article.id} hasPassword={Boolean(article.accessPassword && !adminFlag)}>
-          <ArticleContent
-            className="article-reader-content"
-            dir={article.dir === "rtl" ? "rtl" : "ltr"}
-            html={resolvedContent}
-          />
-
-          {hasPageDetails && (
-            <details className="article-reader-details">
-              <summary>page details</summary>
-              <InfoboxDisplay
-                title={article.title}
-                coverImage={article.coverImage}
-                coverFocalX={article.coverFocalX}
-                coverFocalY={article.coverFocalY}
-                category={article.category}
-                tags={article.tags.map(({ tag }) => tag)}
-                infobox={article.infobox}
-                allCategories={allCategories}
-                createdAt={article.createdAt}
-                updatedAt={article.updatedAt}
-              />
-            </details>
-          )}
-        </ArticlePasswordWrapper>
-
-        {preset.shell === "docs" && <DocumentationPager slug={slug} />}
-      </article>
-    </Page>
+      {preset.shell === "docs" && <DocumentationPager slug={slug} />}
+    </ArticleReader>
   );
 }
 

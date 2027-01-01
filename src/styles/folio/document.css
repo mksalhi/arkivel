@@ -1,0 +1,191 @@
+html[data-skin="folio"] .wiki-main-content > :is(.folio-reader, .folio-editor).ui-page {
+  --measure: min(var(--book), 100% - 2 * var(--gutter));
+  width: 100%;
+  padding-block-start: 0;
+}
+html[data-skin="folio"] .folio-reader .ui-page-body {
+  display: block;
+  padding-bottom: 3rem;
+}
+
+.reader-tools {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  width: min(64rem, 100% - 2 * var(--gutter));
+  min-height: 4.25rem;
+  margin-inline: auto;
+  background: var(--color-background);
+}
+.reader-tools > a:first-child {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-end: auto;
+  min-height: var(--tap);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.reader-tools > a:first-child span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-tools svg { flex-shrink: 0; }
+html[data-skin="folio"] .reader-tools .ui-button:not(.ui-button-primary) {
+  border: 0;
+  color: var(--color-muted);
+  font-weight: 550;
+  padding-inline: 0.75rem;
+}
+.folio-chapter, .folio-manuscript { width: var(--measure); margin-inline: auto; }
+.chapter-title {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  margin-block: clamp(1.875rem,3.5vw,3rem) 2.75rem;
+}
+.chapter-title > a { width: 5rem; flex: none; }
+.chapter-title h1, .folio-editor-title {
+  font: 760 clamp(2.25rem, 3.6vw, 3.35rem)/1.08 var(--font-sans);
+  color: var(--color-heading);
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.chapter-date {
+  display: flex;
+  align-items: center;
+  gap: 0 0.625rem;
+  margin-top: 0.875rem;
+  flex-wrap: wrap;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+}
+.chapter-date span::before { content: "·"; margin-inline-end: 0.625rem; }
+.chapter-top { display: inline-block; margin-top: 3rem; font-weight: 600; }
+.folio-chapter .article-reader-details > summary { font-size: 1rem; min-height: var(--tap); }
+
+html[data-skin="folio"] :is(.folio-chapter .article-reader-content, .folio-manuscript .tiptap) {
+  font: 400 1.21875rem/1.7 var(--font-book);
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+  :is(h1,h2,h3,h4,h5,h6) {
+    border: none;
+    font: 700 1.25rem/1.32 var(--font-sans);
+    letter-spacing: -0.025em;
+    color: var(--color-heading);
+    margin: 2.5rem 0 0.875rem;
+    padding: 0;
+    scroll-margin-block-start: 5rem;
+    text-wrap: pretty;
+  }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.625rem; margin-top: 3rem; }
+  h3 { font-size: 1.375rem; }
+  :is(p,ul,ol,blockquote,pre,table) { line-height: inherit; margin: 0 0 1.25rem; }
+  :is(ul,ol) { padding-inline-start: 1.375em; }
+  li { margin-block: 0.625rem; }
+  li > p { margin-bottom: 0; }
+  li::marker { color: var(--color-accent); }
+  li > :is(ul,ol) { margin-bottom: 0; }
+  a { color: var(--color-wiki-link); text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; }
+  blockquote {
+    margin-block: 2rem;
+    padding: 0.25rem 0 0.25rem 1.375rem;
+    font-size: 1.1em;
+    line-height: 1.55;
+    color: var(--color-heading);
+    font-style: italic;
+    border-inline-start: 3px solid var(--color-accent);
+  }
+  blockquote > p:last-child { margin: 0; }
+  pre, code {
+    font: 400 0.82em/1.65 var(--font-mono);
+    background: var(--color-surface-hover);
+    border-radius: 0.35rem;
+  }
+  pre {
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 0.875rem;
+    overflow-x: auto;
+  }
+  pre code { font: inherit; padding: 0; }
+  table { display: block; overflow-x: auto; font: 400 1rem/1.5 var(--font-sans); }
+  > :first-child { margin-block-start: 0; }
+  @media (max-width: 639px) {
+    font-size: 1.125rem;
+    line-height: 1.65;
+    h2 { font-size: 1.375rem; }
+    h3 { font-size: 1.1875rem; }
+  }
+}
+.ui-sheet-content {
+  .article-context-tabs {
+    min-height: auto;
+    align-items: center;
+    gap: 0.25rem;
+    background: var(--color-surface-hover);
+    border-radius: 0.875rem;
+    padding: 0.25rem;
+    border: 0;
+  }
+  .article-context-tabs button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    min-height: var(--tap);
+    border-radius: 0.625rem;
+    text-transform: capitalize;
+  }
+  .article-context-tabs .article-context-tab-active { background: var(--color-surface); color: var(--color-accent); }
+  .article-context-tabs .article-context-tab-active::after { content: none; }
+  .article-context-panel { padding: 0; overflow: visible; }
+  .article-context-panel:focus-visible { outline-offset: -2px; }
+  .article-context-outline a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--color-foreground);
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.625rem;
+  }
+  .article-context-outline a[aria-current] { background: var(--color-accent-soft); color: var(--color-accent); }
+  .article-context-backlinks { margin-top: 1rem; padding-top: 1rem; }
+  .article-context-backlinks h2 { font-size: 0.9375rem; letter-spacing: normal; }
+  .article-context-backlinks h2::first-letter { text-transform: uppercase; }
+}
+
+@media (max-width: 639px) {
+  .reader-tools { min-height: 3.75rem; width: calc(100% - var(--gutter)); gap: 0; }
+  .reader-tools > a:first-child { font-size: 0.875rem; }
+  .reader-tools .ui-button-primary svg { display: none; }
+  .reader-tools a[aria-label="history"] { width: var(--tap); }
+  .reader-tools a[aria-label="history"] span { display: none; }
+  html[data-skin="folio"] .reader-tools .ui-button { padding-inline: 0.625rem; font-size: 0.875rem; }
+  .reader-tools > a:first-child { max-width: 44%; }
+  .chapter-title { align-items: flex-start; gap: 1rem; margin-block: 1.25rem 2.25rem; }
+  .chapter-title > a { display: none; }
+  .chapter-date { font-size: 0.875rem; gap: 0.25rem 0.5rem; }
+  .chapter-date span::before { margin-inline-end: 0.5rem; }
+}
+
+html:has(.reader-focus[aria-pressed="true"]) {
+  .wiki-layout { --dock: 0px; }
+  .folio-bar, .reader-tools > :not(.reader-focus) { display: none; }
+  .reader-focus { margin-inline-start: auto; color: var(--color-muted); background: transparent; }
+  .reader-focus:is(:hover,:focus-visible) { background: var(--color-surface-hover); color: var(--color-heading); }
+}
+
+@media (max-width: 369px) {
+  .reader-tools button[aria-haspopup="dialog"] { width: var(--tap); }
+  .reader-tools button[aria-haspopup="dialog"] span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+}

@@ -270,19 +270,26 @@
   justify-items: center;
 }
 
-.article-local-graph-canvas {
-  display: block;
-  width: 100%;
-  height: min(30rem, calc(100dvh - 15rem));
-  min-height: 20rem;
+.article-local-graph svg {
+  width: min(100%, 14rem);
+  margin-bottom: 1rem;
+  font-size: 12px;
+  font-weight: 550;
+  text-anchor: middle;
 }
 
+.article-local-graph .ui-index { width: 100%; }
+.article-local-graph .ui-index .ui-index-row { align-items: center; padding-block: 0; }
+.article-local-graph .ui-index-icon { font: 0.75rem var(--font-mono); margin-block: 0; }
+.article-local-graph .ui-index .ui-index-title,
 .article-local-graph-open {
-  color: var(--color-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-decoration: none;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-block: 0.5rem;
+  font-size: 0.8125rem;
 }
+.article-local-graph-open { color: var(--color-wiki-link); margin-top: 0.5rem; }
 
 .article-local-graph-open:hover,
 .article-local-graph-open:focus-visible {
