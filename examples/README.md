@@ -1,6 +1,6 @@
 # Read-only examples
 
-[Browse all six examples](https://arkivel.com/#examples). Each one renders the app’s reader, collections or media components at build time. The Worker serves those pages and answers searches, graph requests, catalogue queries and local mood picks from a snapshot. Visitors can change filters and views. They cannot create accounts or edit data.
+[Browse all six examples](https://arkivel.com/#examples). Each one renders the app’s reader, collections or media components at build time. The Worker serves those pages and answers searches, graph requests, catalogue queries and local mood picks from a snapshot. Visitors can change filters and views. Wiki and documentation examples remember a reader’s skin in a cookie on that example’s subdomain. Visitors cannot create accounts or edit data.
 
 | Build name | Preset | Contents |
 | --- | --- | --- |

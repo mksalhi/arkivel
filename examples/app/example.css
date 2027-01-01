@@ -20,22 +20,14 @@
 }
 
 .example-bar a:focus-visible { outline: 2px solid currentColor; }
+html:has(.reader-focus[aria-pressed="true"]) .example-bar { display: none; }
 
 @media (hover: hover) and (pointer: fine) {
   .example-bar a:hover { text-decoration: underline; }
 }
 
-@media (max-width: 74.999rem) {
-  html[data-skin="folio"] .wiki-main-content .example-bar { padding-inline-end: 4.25rem; }
-}
-
-html[data-skin="editorial"] .wiki-content a.wiki-link {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
 @media (max-width: 1023px) {
-  .wiki-main-content .example-bar {
+  html:not([data-skin="folio"]) .wiki-main-content .example-bar {
     min-block-size: var(--ui-topbar-height);
     padding-inline: 4.25rem;
   }
@@ -55,13 +47,6 @@ html[data-site-mode="media"] .example-bar {
 
 html[data-site-mode="media"] .example-bar a { color: var(--color-primary); }
 
-html[data-skin="compact"] .wiki-sidebar-footer-copy {
-  align-items: start;
-  flex-direction: column;
-  gap: 0;
-}
-
-html[data-skin="compact"] .wiki-sidebar-footer-copy [aria-hidden],
 html[data-site-mode="media"] :is(a[href="/import"], a[href="/login"], p:has(a[href="/login"])) {
   display: none;
 }
