@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Form from "next/form";
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
-import { useSkin } from "@/components/SkinContext";
+import { useFolio } from "@/components/SkinContext";
 import { Button, LinkButton, PageHeader, Sheet } from "@/components/ui";
 
 export default function PagesHeader({ admin, filters, children }: {
@@ -12,7 +12,7 @@ export default function PagesHeader({ admin, filters, children }: {
   filters: string[];
   children: ReactNode;
 }) {
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const form = (

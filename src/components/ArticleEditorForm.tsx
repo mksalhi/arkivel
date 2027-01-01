@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, type FormEventHandler, type ReactNode, type RefObject } from "react";
 import CategorySelect, { type CategoryOption } from "@/components/CategorySelect";
-import { useSkin } from "@/components/SkinContext";
+import { useFolio } from "@/components/SkinContext";
 import TagPicker from "@/components/TagPicker";
 import TiptapEditor, { type TiptapEditorHandle } from "@/components/editor/TiptapEditor";
 import { Button, Field, Input, Page, PageHeader, Select, ToggleSwitch } from "@/components/ui";
@@ -104,7 +104,7 @@ export default function ArticleEditorForm({
   const formRef = useRef<HTMLFormElement>(null);
   useSaveShortcut(formRef);
 
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   const save = (
     <Button type="submit" variant="primary" disabled={saving} aria-keyshortcuts="Meta+S Control+S">
       <span>{saving ? savingLabel : submitLabel}</span>

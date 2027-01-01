@@ -175,7 +175,7 @@ export default async function RootLayout({
         <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
           <a href="#main-content" className="skip-to-content">Skip to content</a>
           <EnabledModulesProvider modules={mediaModules}>
-          <SkinProvider skin="folio">
+          <SkinProvider skin={null}>
           <AdminProvider initialAuth={{ admin: mediaAdmin, loggedIn: Boolean(mediaSession) }}>
           <ToastProvider>
             <MediaShell>{children}</MediaShell>

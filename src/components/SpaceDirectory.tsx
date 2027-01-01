@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
-import { useSkin } from "@/components/SkinContext";
+import { useFolio } from "@/components/SkinContext";
 import { BookCover, LinkButton, PageHeader } from "@/components/ui";
 import { plural } from "@/lib/utils";
 
@@ -32,7 +32,7 @@ export function SpaceHeader({ space, pages, firstPage }: {
   pages: number;
   firstPage?: string;
 }) {
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   return (
     <div className="space-intro">
       {folio ? (
@@ -56,7 +56,7 @@ export function SpaceHeader({ space, pages, firstPage }: {
 }
 
 export default function SpaceDirectory({ spaces }: { spaces: SpaceNode[] }) {
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   return (
     <div className={folio ? "space-directory" : "category-tree"}>
       {spaces.map(space => <DirectoryEntry key={space.id} space={space} folio={folio} />)}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowUp, ChevronLeft, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { useSkin } from "@/components/SkinContext";
+import { useFolio } from "@/components/SkinContext";
 import { BookCover, IconButton, Page } from "@/components/ui";
 import { trailParent, type TrailItem } from "@/lib/trail";
 import { formatDate } from "@/lib/utils";
@@ -21,7 +21,7 @@ type ReaderProps = {
 };
 
 export default function ArticleReader({ id, title, trail, updatedAt, duration, space, actions, context, children }: ReaderProps) {
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   const parent = trailParent(trail);
 
   return (

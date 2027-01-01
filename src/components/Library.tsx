@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
-import { useSkin } from "@/components/SkinContext";
+import { useFolio } from "@/components/SkinContext";
 import { SpaceLink } from "@/components/SpaceDirectory";
 import { EmptyState, LinkButton, Page, PageHeader, PagePreview, PageShelf, Section } from "@/components/ui";
 import { config } from "@/lib/config";
@@ -18,7 +18,7 @@ type LibraryProps = {
 };
 
 export default function Library({ articles, spaces, total, admin }: LibraryProps) {
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   const create = admin && (
     <LinkButton href="/articles/new" variant="primary">
       <Plus size={17} aria-hidden /> New page

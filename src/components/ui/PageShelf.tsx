@@ -2,7 +2,7 @@
 
 import { LayoutGrid, List } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useSkin } from "@/components/SkinContext";
+import { useFolio } from "@/components/SkinContext";
 import { IconButton } from "./controls";
 import { IndexList, Section } from "./page";
 
@@ -12,7 +12,7 @@ export default function PageShelf({ title, label, actions, children }: {
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const folio = useSkin() === "folio";
+  const folio = useFolio();
   const [grid, setGrid] = useState(true);
   const layout = grid ? "shelf-grid" : "shelf-list";
 
