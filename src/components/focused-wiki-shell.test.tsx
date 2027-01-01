@@ -14,6 +14,9 @@ vi.mock("@/lib/auth", () => ({ isAdmin: async () => false }));
 
 vi.mock("@/lib/prisma", () => ({
   default: {
+    category: {
+      findMany: async () => [{ name: "decisions", slug: "decisions", _count: { articles: 1 } }],
+    },
     article: {
       findMany: articleFindMany,
       count: articleCount,
@@ -25,6 +28,7 @@ import { EnabledModulesProvider } from "@/modules/client";
 import ArticleRightSidebar from "@/components/ArticleRightSidebar";
 import WikiHome from "@/components/WikiHome";
 import Sidebar from "@/components/layout/Sidebar";
+import { SkinProvider } from "@/components/SkinContext";
 
 describe("focused wiki shell", () => {
   beforeEach(() => {
@@ -70,10 +74,10 @@ describe("focused wiki shell", () => {
   it("keeps the article context rail to graph and outline", () => {
     const html = renderToStaticMarkup(
       <EnabledModulesProvider modules={["graph"]}>
-        <ArticleRightSidebar
+        <SkinProvider skin="wiki"><ArticleRightSidebar
           slug="architecture-decisions"
           backlinks={[{ id: "source", title: "engineering handbook", slug: "engineering-handbook" }]}
-        />
+        /></SkinProvider>
       </EnabledModulesProvider>,
     );
 
@@ -84,7 +88,7 @@ describe("focused wiki shell", () => {
     expect(html).not.toContain(">links</button>");
   });
 
-  it("renders the wiki root as a compact page index", async () => {
+  it("links to spaces and recent pages on the wiki home", async () => {
     articleFindMany.mockResolvedValue([
       {
         id: "article-1",
@@ -101,9 +105,9 @@ describe("focused wiki shell", () => {
 
     const home = document.createElement("main");
     home.innerHTML = html;
-    expect(home.querySelector("h1")?.textContent).toBe("home");
+    expect(home.querySelector("h1")?.textContent).toBe("Library");
     expect(home.querySelector('a[href="/articles/new"]')).toBeNull();
-    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(home.querySelector('a[href="/categories/decisions"]')?.getAttribute("aria-label")).toContain("1 page");
     expect(html).toContain("recently updated");
     expect(html).toContain("architecture decisions");
     expect(html).toContain('/articles/architecture-decisions');

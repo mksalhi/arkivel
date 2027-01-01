@@ -1,4 +1,5 @@
 @import "./navigation.css";
+@import "./library.css";
 
 html[data-skin="folio"]:not([data-site-mode="media"]) {
   color-scheme: light;

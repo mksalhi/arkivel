@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
+import { PUBLISHED_ARTICLE_FILTER } from "@/lib/article-visibility";
 import prisma from "@/lib/prisma";
 import { EmptyState, LinkButton, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
@@ -7,7 +8,7 @@ import { TRAIL_ROOTS } from "@/lib/trail";
 export default async function TagsPage() {
   const [tags, admin] = await Promise.all([
     prisma.tag.findMany({
-      include: { _count: { select: { articles: true } } },
+      include: { _count: { select: { articles: { where: { article: PUBLISHED_ARTICLE_FILTER } } } } },
       orderBy: { name: "asc" },
     }),
     isAdmin(),
