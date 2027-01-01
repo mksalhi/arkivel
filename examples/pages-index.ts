@@ -6,7 +6,7 @@ export async function pages() {
     where: PUBLISHED_ARTICLE_FILTER,
     orderBy: { updatedAt: "desc" },
     select: {
-      id: true, title: true, slug: true, excerpt: true, content: true,
+      id: true, title: true, slug: true, excerpt: true, content: true, updatedAt: true,
       category: { select: { name: true, slug: true } },
       tags: { select: { tag: { select: { name: true } } } },
     },
