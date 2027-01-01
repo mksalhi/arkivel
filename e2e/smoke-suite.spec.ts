@@ -29,7 +29,7 @@ test.describe("seeded article paths", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /revision history of.*architecture decisions/i }),
     ).toBeVisible();
-    await expect(page.getByText("No previous revisions.")).toBeVisible();
+    await expect(page.getByText("No previous revisions", { exact: true })).toBeVisible();
   });
 
   test("keeps the draft and undo history when switching editor skins", async ({ page }) => {

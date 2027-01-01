@@ -2,74 +2,70 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ChevronLeft, Pencil, TextSearch } from "lucide-react";
 import { useAdmin } from "@/components/AdminContext";
 import { useArticleTrail } from "@/components/ArticleTrailContext";
-import { Page, PageHeader } from "@/components/ui";
+import { useFolio } from "@/components/SkinContext";
+import { LinkButton, Page, PageHeader } from "@/components/ui";
 import type { TrailItem } from "@/lib/trail";
 
-type ArticleWorkflowSection = "blame" | "diff" | "history";
-
-/** Section switcher under the topbar: article / edit / history / current. */
-export function ArticleWorkflowNav({
-  active,
-  showEditTab = false,
-  slug,
-}: {
-  active: ArticleWorkflowSection;
-  showEditTab?: boolean;
-  slug: string;
-}) {
-  const isAdmin = useAdmin();
-  return (
-    <nav className="article-tabbar" aria-label="Article sections">
-      <Link href={`/articles/${slug}`} className="article-tab">article</Link>
-      {showEditTab && isAdmin && (
-        <Link href={`/articles/${slug}/edit`} className="article-tab">edit</Link>
-      )}
-      {active !== "history" && (
-        <Link href={`/articles/${slug}/history`} className="article-tab">history</Link>
-      )}
-      <span aria-current="page" className="article-tab article-tab-active">{active}</span>
-    </nav>
-  );
-}
-
-/**
- * Page chrome for history, diff, and blame. The trail comes from the article
- * route layout: `… / title / history` for history, and
- * `… / title / history / diff|blame` for the views that hang off history.
- */
-export function ArticleWorkflowShell({
-  actions,
-  active,
-  children,
-  description,
-  showEditTab = false,
-  slug,
-  title,
-}: {
+type WorkflowProps = {
   actions?: ReactNode;
-  active: ArticleWorkflowSection;
+  active: "blame" | "diff" | "history";
   children: ReactNode;
   description?: ReactNode;
-  showEditTab?: boolean;
   slug: string;
-  title: ReactNode;
-}) {
+  title: string;
+};
+
+export function ArticleWorkflowShell({ actions, active, children, description, slug, title }: WorkflowProps) {
   const { trail: historyTrail, article } = useArticleTrail("history");
-  const trail: TrailItem[] =
-    active === "history"
-      ? historyTrail
-      : [
-          ...historyTrail.slice(0, -1),
-          { label: "history", href: `/articles/${encodeURIComponent(slug)}/history` },
-          { label: active },
-        ];
+  const folio = useFolio();
+  const edit = useAdmin() && active === "history";
+  const page = `/articles/${encodeURIComponent(slug)}`;
+  const history = `${page}/history`;
+  const heading = (
+    <PageHeader
+      actions={actions}
+      description={description}
+      title={<>{title}{article && <span className="revision-subject"> <span>of </span>{article.title}</span>}</>}
+    />
+  );
+  const trail: TrailItem[] = active === "history" ? historyTrail : [
+    ...historyTrail.slice(0, -1), { label: "history", href: history }, { label: active },
+  ];
+
+  if (folio) {
+    return (
+      <Page className="revision-reader">
+        <nav className="reader-tools" aria-label="Article sections">
+          <Link href={active === "history" ? page : history}>
+            <ChevronLeft size={20} aria-hidden />
+            <span>{active === "history" ? "Read page" : "History"}</span>
+          </Link>
+          {active !== "history" && <LinkButton href={page}>Read page</LinkButton>}
+          {active === "history" && (
+            <LinkButton className="revision-byline" aria-label="Attribution" title="Attribution" href={`${page}/blame`}>
+              <TextSearch size={17} aria-hidden /><span>Attribution</span>
+            </LinkButton>
+          )}
+          {edit && <LinkButton href={`${page}/edit`}><Pencil size={16} aria-hidden />Edit</LinkButton>}
+        </nav>
+        {heading}
+        {children}
+      </Page>
+    );
+  }
 
   return (
     <Page trail={trail} updatedAt={article?.updatedAt}>
-      <ArticleWorkflowNav active={active} showEditTab={showEditTab} slug={slug} />
-      <PageHeader actions={actions} description={description} title={title} />
+      <nav className="article-tabbar" aria-label="Article sections">
+        <Link href={page} className="article-tab">article</Link>
+        {edit && <Link href={`${page}/edit`} className="article-tab">edit</Link>}
+        {active !== "history" && <Link href={history} className="article-tab">history</Link>}
+        <span aria-current="page" className="article-tab article-tab-active">{active}</span>
+      </nav>
+      {heading}
       {children}
     </Page>
   );

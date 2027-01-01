@@ -98,6 +98,9 @@
 .graph-tooltip div { color: var(--color-muted); }
 
 /* ── Diff styles ── */
+.revision-line { display: grid; grid-template-columns: 1.25rem minmax(0,1fr); padding: 0.25rem 0.875rem; }
+.revision-comparison { overflow-wrap: anywhere; }
+.revision-modes { display: flex; gap: 0.25rem; }
 .diff-added {
   background: var(--color-diff-added);
 }
