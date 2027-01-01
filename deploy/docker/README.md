@@ -13,7 +13,7 @@ docker compose -f deploy/docker/compose.yml --env-file .env up -d --build
 
 Compose reads `.env` from the directory of the compose file unless
 `--env-file` points elsewhere. Rerun with `--build` after changing any
-`ARKIVEL_SITE_MODE` or `NEXT_PUBLIC_*` value; restarting an old image keeps its
+`ARKIVEL_PRESET` or `NEXT_PUBLIC_*` value; restarting an old image keeps its
 compiled settings. Use `-p <name>` to run several instances with separate
 volumes.
 

@@ -4,8 +4,8 @@
 # image instead of building (then drop --build). See deploy/README.md.
 
 x-app-config: &app-config
-  # Public settings are compiled into the build; defaults live in src/lib/config.ts.
-  ARKIVEL_SITE_MODE: "${ARKIVEL_SITE_MODE:-}"
+  # Pass the same preset and public values to the build and the running app.
+  ARKIVEL_PRESET: "${ARKIVEL_PRESET:-}"
   NEXT_PUBLIC_BASE_URL: "${NEXT_PUBLIC_BASE_URL:-}"
   NEXT_PUBLIC_ARKIVEL_SKIN: "${NEXT_PUBLIC_ARKIVEL_SKIN:-}"
   NEXT_PUBLIC_ARKIVEL_NAME: "${NEXT_PUBLIC_ARKIVEL_NAME:-}"

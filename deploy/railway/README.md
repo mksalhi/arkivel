@@ -11,7 +11,7 @@ Railway PostgreSQL service.
 4. Attach a volume to the app at `/app/data/uploads` and set
    `ARKIVEL_UPLOAD_DIR=/app/data/uploads`.
 5. Set `NEXTAUTH_SECRET`, `ARKIVEL_REGISTRATION=closed`, and the public
-   build values (`ARKIVEL_SITE_MODE`, `NEXT_PUBLIC_BASE_URL` with the Railway
+   build values (`ARKIVEL_PRESET`, `NEXT_PUBLIC_BASE_URL` with the Railway
    domain). Railway passes service variables to the Docker build as build args,
    so the public values compile in.
 6. Deploy, then create the owner from the service shell:
