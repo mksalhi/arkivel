@@ -8,8 +8,6 @@ import prisma from "@/lib/prisma";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { formatDate, plural } from "@/lib/utils";
 
-const shortDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
-
 export default async function WikiHome() {
   const [articles, total, admin] = await Promise.all([
     prisma.article.findMany({
@@ -54,7 +52,7 @@ export default async function WikiHome() {
                 detail={excerpt}
                 meta={<>
                   {category && <Link href={`/categories/${category.slug}`}>{category.name}</Link>}
-                  <time dateTime={updatedAt.toISOString()} title={formatDate(updatedAt)}>{shortDate.format(updatedAt)}</time>
+                  <time dateTime={updatedAt.toISOString()} title={formatDate(updatedAt)}>{formatDate(updatedAt, "short")}</time>
                 </>}
               />
             ))}

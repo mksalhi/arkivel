@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -24,9 +25,12 @@ import { api, describeFailure } from "./api";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { EditableProperty, PropertyEditor } from "./PropertyEditor";
 import { ViewSettingsPanel } from "./ViewSettingsPanel";
-import { CollectionCalendar } from "./CollectionCalendar";
 import { ChoicePicker } from "./ChoicePicker";
 import { fetchLabel } from "./labels";
+
+const CollectionCalendar = dynamic(() => import("./CollectionCalendar").then((module) => module.CollectionCalendar), {
+  ssr: false,
+});
 
 type Props = {
   collection: CollectionDTO;

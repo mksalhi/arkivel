@@ -76,7 +76,7 @@ export default function Nav() {
           {account}
           <button onClick={() => setInfoOpen(true)} className="flex min-h-16 w-full items-center gap-3 px-2 text-left">
             <span className={cn('size-2 shrink-0 rounded-full', health ? 'bg-emerald-400' : 'bg-zinc-500')} />
-            <span className="flex-1 text-xs">Your library<span className="mt-1 block text-[10px] text-muted-foreground">{health ? 'Saved to your Arkivel' : 'Connecting to your library'}</span></span><ArrowUpRight size={15} className="text-muted-foreground" aria-hidden="true" />
+            <span className="flex-1 text-xs">Your library<span className="mt-1 block text-[10px] text-muted-foreground">{!health ? 'Connecting to your library' : canEdit ? 'Saved to your Arkivel' : 'Read only'}</span></span><ArrowUpRight size={15} className="text-muted-foreground" aria-hidden="true" />
           </button>
         </div>
       </aside>

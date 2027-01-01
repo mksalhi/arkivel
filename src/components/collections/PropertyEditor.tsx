@@ -72,12 +72,6 @@ export function DeferredInput({ value, onCommit, onKeyDown, deferred = true, ...
   );
 }
 
-/** A yyyy-mm-dd value is a calendar day, not an instant: format it in local time so it never shifts a day. */
-function formatDay(day: string, compact = false) {
-  const date = new Date(`${day}T00:00:00`);
-  return compact ? date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : formatDate(date);
-}
-
 async function searchPages(query: string): Promise<Choice[]> {
   if (!query.trim()) return [];
   const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&limit=8`);
@@ -274,7 +268,7 @@ export function PropertyEditor(props: EditorProps) {
     }
     case "date": {
       const date = typeof value === "string" ? value : "";
-      if (readOnly) return date ? <time dateTime={date} title={formatDay(date)}>{formatDay(date, compact)}</time> : <span className="ui-muted">—</span>;
+      if (readOnly) return date ? <time dateTime={date} title={formatDate(date)}>{formatDate(date, compact ? "short" : "long")}</time> : <span className="ui-muted">—</span>;
       return (
         <input
           id={id}

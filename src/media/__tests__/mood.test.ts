@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankForMood } from "../mood";
+import { rankForMood } from "../ranking";
 import type { WatchlistItem } from "../types";
 
 const item = (id: string, title: string, moods: WatchlistItem["moods"], vote: number, tmdb_id = 1, media_type: WatchlistItem["media_type"] = "movie"): WatchlistItem => ({

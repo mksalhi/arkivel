@@ -1,0 +1,6 @@
+.next/
+out/
+public/
+snapshot.json
+.wrangler/
+dist/

@@ -87,7 +87,7 @@ async function tmdb<T>(resource: string, revalidate: number): Promise<T> {
 
 const fold = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function searchCatalog(query: string): MediaTitle[] {
+export function searchCatalog(query: string): MediaTitle[] {
   const terms = fold(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return [...CATALOG];
   return CATALOG.filter((entry) => {

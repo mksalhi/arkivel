@@ -8,11 +8,12 @@ export function generateSlug(title: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-export function formatDate(date: Date | string): string {
+export function formatDate(date: Date | string, month: "long" | "short" = "long"): string {
   const d = new Date(date);
   return d.toLocaleDateString("en-US", {
+    timeZone: "UTC",
     year: "numeric",
-    month: "long",
+    month,
     day: "numeric",
   });
 }

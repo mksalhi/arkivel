@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { useLoggedIn } from '@/components/AdminContext'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Grid2X2, List, Plus, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Grid2X2, List, Plus, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/media/ui/button'
 import WatchlistCard from '@/components/media/WatchlistCard'
 import Poster from '@/components/media/Poster'
@@ -13,6 +14,7 @@ import { MOODS, type WatchlistItem, type WatchStatus, type MediaType, type Mood 
 const tabs: { value: 'all' | WatchStatus; label: string }[] = [{ value: 'all', label: 'All titles' }, ...(['plan_to_watch', 'watching', 'watched', 'dropped'] as WatchStatus[]).map(value => ({ value, label: STATUS_LABELS[value] }))]
 
 export default function LibraryPage({ items }: { items: WatchlistItem[] }) {
+  const loggedIn = useLoggedIn()
   const [status, setStatus] = useState<'all' | WatchStatus>('all')
   const [mediaType, setMediaType] = useState<'all' | MediaType>('all')
   const [mood, setMood] = useState<'all' | Mood>('all')
@@ -32,7 +34,7 @@ export default function LibraryPage({ items }: { items: WatchlistItem[] }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div><h1 className="page-heading">Good evening. What’s next?</h1><p className="muted mt-1.5">Your next great watch is already here.</p></div>
-        <Link href="/search" className={buttonVariants()}><Plus aria-hidden="true" />Add a title</Link>
+        <Link href="/search" className={buttonVariants()}>{loggedIn ? <><Plus aria-hidden="true" />Add a title</> : <><Search aria-hidden="true" />Browse titles</>}</Link>
       </div>
       {featured && <section aria-label="Featured from your watchlist" className="image-outline relative isolate min-h-[280px] overflow-hidden rounded-xl bg-card sm:min-h-[265px]">
         <div className="absolute inset-0 -z-10"><Poster path={metadata?.backdrop_path || featured.poster_path} backdrop priority alt="" /></div>
@@ -63,7 +65,7 @@ export default function LibraryPage({ items }: { items: WatchlistItem[] }) {
         </div>
       </section>}
       <section id="watchlist" aria-labelledby="watchlist-heading" className="scroll-mt-6">
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"><h2 id="watchlist-heading" className="section-heading">Your watchlist</h2><span className="text-xs text-muted-foreground tabular-nums">{items.length} titles</span>{items.some(item => item.sample) && <span className="ml-auto text-[10px] text-muted-foreground">Includes sample titles · changes are saved</span>}</div>
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"><h2 id="watchlist-heading" className="section-heading">Your watchlist</h2><span className="text-xs text-muted-foreground tabular-nums">{items.length} titles</span>{items.some(item => item.sample) && <span className="ml-auto text-[10px] text-muted-foreground">Includes sample titles{loggedIn && ' · changes are saved'}</span>}</div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border">
           <div role="group" aria-label="Filter by watch status" className="-mb-px flex max-w-full overflow-x-auto">
             {tabs.map(tab => <button key={tab.value} onClick={() => setStatus(tab.value)} aria-pressed={status === tab.value} className={cn('min-h-11 shrink-0 border-b-2 px-2.5 text-xs transition-colors duration-150 first:pl-0', status === tab.value ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>{tab.label}</button>)}
