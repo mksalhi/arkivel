@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,22 +11,19 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type FocusEvent,
-  type MouseEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { useAdmin, useLoggedIn } from "@/components/AdminContext";
-import { useSkin } from "@/components/SkinContext";
+import SkinPicker from "@/components/ui/SkinPicker";
 import BrandMark from "@/components/brand/BrandMark";
 import DocumentationNavigation from "@/components/documentation/DocumentationNavigation";
 import { FolderIcon, NavIcon, SearchIcon } from "@/components/icons";
 import ThemeToggle from "@/components/ThemeToggle";
-import CommandPalette, { isEditableTarget, openCommandPalette } from "@/components/layout/CommandPalette";
+import { openCommandPalette, SearchShortcut } from "@/components/layout/CommandPalette";
 import UserMenu from "@/components/layout/UserMenu";
 import { config } from "@/lib/config";
 import type { DocumentationIndex } from "@/documentation";
 import { useFocusTrap } from "@/lib/useFocusTrap";
-import { generateSlug } from "@/lib/utils";
+import { generateSlug, plural } from "@/lib/utils";
 import { useScrollLock } from "@/lib/useScrollLock";
 import { useEnabledModules } from "@/modules/client";
 import { composeNav } from "@/modules/navigation";
@@ -41,11 +38,7 @@ type Category = {
   children?: Category[];
 };
 
-/** localStorage key for the desktop collapse state (folio skin only). */
-const COLLAPSED_STORAGE_KEY = "sidebar:collapsed";
 const DESKTOP_QUERY = "(min-width: 1024px)";
-const COLLAPSE_LABEL = "collapse sidebar";
-const EXPAND_LABEL = "expand sidebar";
 
 function safePathSegment(value: string | null | undefined, fallback: string, id: string): string {
   const raw = (value?.trim() || generateSlug(fallback) || id).replace(/^\/+|\/+$/g, "");
@@ -67,8 +60,8 @@ function isPathActive(pathname: string, href: string): boolean {
 }
 
 /** Whether a nav row is the current page; "all pages" also covers article pages but not the editor. */
-function isNavActive(pathname: string, href: string, collapsed: boolean): boolean {
-  if (href === "/collections" && !collapsed) return pathname === href;
+function isNavActive(pathname: string, href: string): boolean {
+  if (href === "/collections") return pathname === href;
   if (href === "/articles") {
     return pathname === "/articles" || (pathname.startsWith("/articles/") && pathname !== "/articles/new");
   }
@@ -76,7 +69,6 @@ function isNavActive(pathname: string, href: string, collapsed: boolean): boolea
 }
 
 const subscribeToNothing = () => () => {};
-const isApplePlatform = () => /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
 
 function subscribeToDesktop(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -113,14 +105,13 @@ function usePersistedToggle(key: string, initial: boolean): [boolean, () => void
   return [hydrated ? value : initial, toggle];
 }
 
-type Tooltip = { label: string; top: number; left: number };
-
-/** Hover/focus handlers that show the collapsed-mode tooltip for one control. */
-type TooltipHandlers = {
-  onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
-  onMouseLeave?: () => void;
-  onFocus?: (event: FocusEvent<HTMLElement>) => void;
-  onBlur?: () => void;
+export type NavigationProps = {
+  brandName: string;
+  categories: Category[];
+  collections?: SidebarCollection[];
+  articleCount?: number;
+  documentation?: DocumentationIndex;
+  logoMark: string;
 };
 
 export default function Sidebar({
@@ -130,38 +121,21 @@ export default function Sidebar({
   articleCount = 0,
   documentation,
   logoMark,
-}: {
-  brandName: string;
-  categories: Category[];
-  collections?: SidebarCollection[];
-  articleCount?: number;
-  documentation?: DocumentationIndex;
-  logoMark: string;
-}) {
+}: NavigationProps) {
   const pathname = usePathname();
   const loggedIn = useLoggedIn();
   const admin = useAdmin();
   const enabledModules = useEnabledModules();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
-  const [tooltip, setTooltip] = useState<Tooltip | null>(null);
   const asideRef = useRef<HTMLElement>(null);
-  // null on the server and during hydration, so the kbd hint never mismatches.
-  const isMac = useSyncExternalStore(subscribeToNothing, isApplePlatform, () => null);
-  // Collapse mode exists only in the folio skin at desktop widths; the mobile
-  // drawer and the wiki skin always render the full tree.
-  const isFolio = useSkin() === "folio";
   const isDesktop = useSyncExternalStore(subscribeToDesktop, isDesktopViewport, () => false);
-  const [storedCollapsed, toggleCollapsed] = usePersistedToggle(COLLAPSED_STORAGE_KEY, false);
-  const canCollapse = isFolio && isDesktop;
-  const collapsed = canCollapse && storedCollapsed;
 
   // Navigating from the palette bypasses the link onClick handlers, so close
   // the drawer whenever the route changes (adjusting state during render).
   if (pathname !== lastPathname || (mobileOpen && isDesktop)) {
     setLastPathname(pathname);
     setMobileOpen(false);
-    setTooltip(null);
   }
 
   useScrollLock(mobileOpen);
@@ -176,28 +150,6 @@ export default function Sidebar({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const showTooltip = useCallback((element: HTMLElement, label: string) => {
-    const rect = element.getBoundingClientRect();
-    setTooltip({ label, top: rect.top + rect.height / 2, left: rect.right + 10 });
-  }, []);
-  const hideTooltip = useCallback(() => setTooltip(null), []);
-
-  useEffect(() => {
-    if (!canCollapse) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat) return;
-      if (event.key === "Escape") hideTooltip();
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
-      if (event.key.toLowerCase() !== "b") return;
-      if (isEditableTarget(event.target)) return;
-      event.preventDefault();
-      hideTooltip();
-      toggleCollapsed();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [canCollapse, hideTooltip, toggleCollapsed]);
-
   const close = () => setMobileOpen(false);
 
   // Navigation composes from the core list plus the enabled modules' entries,
@@ -207,37 +159,19 @@ export default function Sidebar({
   const libraryEntries = composeNav("library", enabledModules, auth);
   const spaceEntries = composeNav("spaces", enabledModules, auth);
   const footerEntries = composeNav("footer", enabledModules, auth);
-  const currentDoc = collapsed
-    ? undefined
-    : documentation?.pages.find(page => pathname === `/articles/${encodeURIComponent(page.slug)}`);
-
-  /** Collapsed rows have no visible label, so they describe themselves on hover/focus. */
-  const tooltipProps = (label: string): TooltipHandlers => {
-    if (!collapsed) return {};
-    return {
-      onMouseEnter: (event) => showTooltip(event.currentTarget, label),
-      onMouseLeave: hideTooltip,
-      onFocus: (event) => showTooltip(event.currentTarget, label),
-      onBlur: hideTooltip,
-    };
-  };
+  const currentDoc = documentation?.pages.find(page => pathname === `/articles/${encodeURIComponent(page.slug)}`);
 
   const renderEntry = (entry: NavEntry) => (
     <SidebarLink
       key={entry.href}
       href={entry.href}
-      active={!currentDoc && isNavActive(pathname, entry.href, collapsed)}
+      active={!currentDoc && isNavActive(pathname, entry.href)}
       onClick={close}
       icon={<NavIcon name={entry.icon} />}
-      collapsed={collapsed}
-      tooltip={tooltipProps(entry.label)}
     >
       {entry.label}
     </SidebarLink>
   );
-
-  const toggleLabel = collapsed ? EXPAND_LABEL : COLLAPSE_LABEL;
-  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <>
@@ -259,7 +193,7 @@ export default function Sidebar({
       <aside
         ref={asideRef}
         id="wiki-navigation"
-        className={clsx("wiki-sidebar", mobileOpen && "wiki-sidebar-open", collapsed && "wiki-sidebar-collapsed")}
+        className={clsx("wiki-sidebar", mobileOpen && "wiki-sidebar-open")}
         aria-label="Wiki navigation"
         // As a mobile drawer this covers the page, so it becomes a modal dialog.
         role={mobileOpen ? "dialog" : undefined}
@@ -275,19 +209,17 @@ export default function Sidebar({
           className="wiki-sidebar-brand"
           aria-label={`${brandName} home`}
           aria-current={pathname === "/" ? "page" : undefined}
-          title={collapsed ? undefined : brandName}
+          title={`${brandName} · ${plural(articleCount, "page", "pages")} · v${config.version}`}
           onClick={close}
-          {...tooltipProps(brandName)}
         >
           <BrandMark className="wiki-sidebar-brand-mark" imageSize={42} logoMark={logoMark} priority />
-          <span className={clsx("wiki-sidebar-brand-name", collapsed && "ui-sr-only")}>{brandName}</span>
+          <span className="wiki-sidebar-brand-name">{brandName}</span>
         </Link>
 
         <nav
           className="wiki-sidebar-navigation"
           aria-label="Workspace"
           tabIndex={mobileOpen ? 0 : undefined}
-          data-overlay-scrollbar={collapsed ? "off" : undefined}
         >
           <div className="wiki-sidebar-section-links wiki-sidebar-top-group">
             <button
@@ -296,26 +228,25 @@ export default function Sidebar({
               aria-label={`Search ${brandName}`}
               aria-keyshortcuts="Meta+K Control+K"
               onClick={openCommandPalette}
-              {...tooltipProps("search")}
             >
               <span className="wiki-sidebar-link-icon">
                 <SearchIcon />
               </span>
-              <span className={clsx("wiki-sidebar-link-label", collapsed && "ui-sr-only")}>search</span>
-              {!collapsed && isMac !== null && <kbd aria-hidden="true">{isMac ? "⌘K" : "ctrl K"}</kbd>}
+              <span className="wiki-sidebar-link-label">search</span>
+              <SearchShortcut />
             </button>
             {topEntries.map(renderEntry)}
           </div>
 
-          {documentation && !collapsed && <DocumentationNavigation index={documentation} current={currentDoc} onNavigate={close} />}
+          {documentation && <DocumentationNavigation index={documentation} current={currentDoc} onNavigate={close} />}
 
-          <SidebarSection title="library" collapsed={collapsed}>
+          <SidebarSection title="library">
             {libraryEntries.map(renderEntry)}
           </SidebarSection>
 
-          <SidebarSection title="spaces" collapsed={collapsed}>
+          <SidebarSection title="spaces">
             {spaceEntries.map(renderEntry)}
-            {collapsed ? null : categories.length > 0 ? (
+            {categories.length > 0 ? (
               categories.map((category) => (
                 <SidebarCategory
                   key={category.id}
@@ -328,8 +259,7 @@ export default function Sidebar({
             ) : (
               <p className="wiki-sidebar-empty">no spaces yet</p>
             )}
-            {!collapsed &&
-              collections
+            {collections
                 .filter((collection) => collection.categoryId === null)
                 .map((collection) => (
                   <SidebarCollectionRow
@@ -345,67 +275,32 @@ export default function Sidebar({
         <div className="wiki-sidebar-footer">
           {footerEntries.map(renderEntry)}
           <div className="wiki-sidebar-footer-row">
-            {!collapsed && (
-              <div className="wiki-sidebar-footer-copy">
-                <span>{articleCount.toLocaleString()} {articleCount === 1 ? "page" : "pages"}</span>
-                <span aria-hidden="true">·</span>
-                <span>v{config.version}</span>
-              </div>
-            )}
+            <SkinPicker />
             <div className="wiki-sidebar-footer-actions">
-              <button
-                type="button"
-                className="ui-icon-button wiki-sidebar-collapse-toggle"
-                onClick={() => { hideTooltip(); toggleCollapsed(); }}
-                title={collapsed ? undefined : `${toggleLabel} (${isMac ? "⌘B" : "Ctrl+B"})`}
-                aria-label={toggleLabel}
-                aria-keyshortcuts="Meta+B Control+B"
-                {...tooltipProps(toggleLabel)}
-              >
-                <ToggleIcon size={16} aria-hidden />
-              </button>
               <ThemeToggle />
               <UserMenu />
             </div>
           </div>
         </div>
       </aside>
-
-      {collapsed &&
-        tooltip &&
-        createPortal(
-          <div
-            role="tooltip"
-            className="wiki-sidebar-tooltip"
-            style={{ top: tooltip.top, left: tooltip.left }}
-          >
-            {tooltip.label}
-          </div>,
-          document.body,
-        )}
-
-      <CommandPalette />
     </>
   );
 }
 
 function SidebarSection({
   title,
-  collapsed,
   children,
 }: {
   title: string;
-  collapsed: boolean;
   children: React.ReactNode;
 }) {
   const id = `sidebar-${title}`;
   return (
     <section className="wiki-sidebar-section" aria-labelledby={id}>
       <div className="wiki-sidebar-section-header">
-        <h2 id={id} className={clsx("wiki-sidebar-section-title", collapsed && "ui-sr-only")}>
+        <h2 id={id} className="wiki-sidebar-section-title">
           {title}
         </h2>
-        {collapsed && <span className="wiki-sidebar-section-divider" aria-hidden="true" />}
       </div>
       {children != null && <div className="wiki-sidebar-section-links">{children}</div>}
     </section>
@@ -521,16 +416,12 @@ function SidebarLink({
   onClick,
   children,
   icon,
-  collapsed = false,
-  tooltip,
 }: {
   href: string;
   active?: boolean;
   onClick?: () => void;
   children: React.ReactNode;
   icon?: React.ReactNode;
-  collapsed?: boolean;
-  tooltip?: TooltipHandlers;
 }) {
   return (
     <Link
@@ -538,11 +429,10 @@ function SidebarLink({
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={clsx("wiki-sidebar-link", active && "wiki-sidebar-link-active")}
-      title={!collapsed && typeof children === "string" ? children : undefined}
-      {...tooltip}
+      title={typeof children === "string" ? children : undefined}
     >
       {icon && <span className="wiki-sidebar-link-icon">{icon}</span>}
-      <span className={clsx("wiki-sidebar-link-label", collapsed && "ui-sr-only")}>{children}</span>
+      <span className="wiki-sidebar-link-label">{children}</span>
     </Link>
   );
 }

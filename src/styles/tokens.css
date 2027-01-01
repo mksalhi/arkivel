@@ -1,7 +1,3 @@
-/* ── Tokens ──
-   The base is the folio skin (the default). The wiki skin and the dark
-   themes only re-point the tokens they differ on. Components read tokens;
-   they never branch on the skin for a color, radius, hairline, or font. */
 @theme {
   /* Neutral ramp */
   --color-background: #f6f7f9;
@@ -16,7 +12,6 @@
   --color-popover: #ffffff;
   --color-brand-mark: #111111;
 
-  /* Accent: near-black in folio, blue in wiki */
   --color-accent: #0b0b0c;
   --color-accent-hover: #303033;
   --color-accent-foreground: #ffffff;
@@ -69,8 +64,6 @@
   --color-chart-5: #a9a9b0;
   --color-chart-6: #ccccd1;
 
-  /* Fonts. `--font-display` is what titles and headings use: the sans in
-     folio, the serif stack in wiki. */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-serif: "Linux Libertine", "Georgia", "Times", serif;
@@ -100,7 +93,6 @@
   --color-ring: var(--color-accent);
 }
 
-/* ── Folio dark ── */
 html[data-theme="dark"] {
   --color-background: #0b0b0c;
   --color-foreground: #e8e8ea;
@@ -236,60 +228,6 @@ html[data-skin="wiki"][data-theme="dark"] {
   --color-chart-5: #c8b6ff;
   --color-chart-6: #7fd0e0;
   --shadow-overlay: 0 4px 12px rgba(0, 0, 0, 0.4);
-}
-
-html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
-  --color-background: #fffefa;
-  --color-surface: #fffefa;
-  --color-foreground: #34332f;
-  --color-heading: #201f1c;
-  --color-muted: #66635c;
-  --color-muted-foreground: var(--color-muted);
-  --color-popover: #fffefa;
-  --color-border: #d5d3ca;
-  --color-border-light: #e8e6dd;
-  --color-surface-hover: #f2f0e9;
-  --color-accent: #292824;
-  --color-accent-hover: #47463e;
-  --color-accent-foreground: #fffefa;
-  --color-wiki-link: #8d391e;
-  --color-wiki-link-visited: #774735;
-  --folio-rail: #f6f5ef;
-  --folio-mark: #a94220;
-  --folio-mark-soft: #f5e7db;
-  --folio-hover: color-mix(in srgb, var(--color-heading) 5%, transparent);
-  --folio-active: color-mix(in srgb, var(--color-heading) 9%, transparent);
-  --folio-focus: var(--folio-mark);
-  --color-sidebar-bg: var(--folio-rail);
-  --color-accent-soft: var(--folio-active);
-  --hairline: var(--color-border-light);
-
-  &[data-theme="dark"] {
-    --color-background: #1b1b19;
-    --color-surface: #1b1b19;
-    --color-foreground: #e1dfd6;
-    --color-heading: #faf8ee;
-    --color-muted: #b0ada2;
-    --color-popover: #262622;
-    --color-border: #4c4b45;
-    --color-border-light: #363632;
-    --color-surface-hover: #2a2a26;
-    --color-accent: #f1efe6;
-    --color-accent-hover: #d7d3c6;
-    --color-accent-foreground: #201f1c;
-    --color-wiki-link: #ffb595;
-    --color-wiki-link-visited: #e7b99e;
-    --folio-rail: #151513;
-    --folio-mark: #ffab82;
-    --folio-mark-soft: #432b20;
-  }
-
-  @media (prefers-contrast: more) {
-    --color-muted: var(--color-foreground);
-    --color-border: var(--color-foreground);
-    --color-border-light: var(--color-muted);
-    --folio-mark: var(--color-heading);
-  }
 }
 
 html[data-site-mode="media"] {

@@ -260,30 +260,3 @@ html :is(.collections-view, .collections-form, .collections-panel, .collections-
     opacity: 1;
   }
 }
-
-html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
-  .collections-choice-popover {
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-control);
-    box-shadow: var(--shadow-overlay);
-    font-family: var(--font-sans);
-  }
-
-  .collections-choice-option-active {
-    background: var(--folio-active);
-  }
-
-  .collections-choice-option[aria-selected="true"] > svg {
-    color: var(--folio-mark);
-  }
-
-  .collections-choice-search:focus-within {
-    box-shadow: inset 0 -2px var(--folio-focus);
-  }
-
-  @media (pointer: coarse), (max-width: 639px) {
-    .collections-choice-search input {
-      font-size: 1rem;
-    }
-  }
-}

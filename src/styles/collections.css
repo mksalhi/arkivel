@@ -305,7 +305,7 @@ html[data-skin] .collections-toolbar-actions > .ui-button:not(.ui-button-primary
   background: var(--color-surface-hover);
   color: var(--color-heading);
 }
-:where(html:not([data-skin="folio"]), html[data-site-mode="media"]) :is(.collections-view, .collections-panel, .collections-form) .ui-button {
+:is(.collections-view, .collections-panel, .collections-form) .ui-button {
   min-height: 2.5rem;
   height: auto;
   font-size: 0.75rem;
@@ -887,109 +887,5 @@ html[data-skin="wiki"] .collections-view-tab-active {
   .collections-filter-row > .ui-input {
     flex-basis: 10rem;
     width: auto;
-  }
-}
-
-html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
-  .collections-toolbar {
-    padding-bottom: 0.5rem;
-    border-color: var(--hairline);
-  }
-
-  .collections-view-tab {
-    min-height: 2.25rem;
-    border: 0;
-    border-radius: var(--radius-control);
-    padding: 0.375rem 0.625rem;
-  }
-
-  .collections-view-tab-active,
-  .collections-toolbar-actions > .ui-button:not(.ui-button-primary)[aria-expanded="true"] {
-    background: var(--folio-mark-soft);
-    color: var(--folio-mark);
-  }
-
-  .collections-panel {
-    padding-inline: 0;
-    border: 0;
-    border-block: 1px solid var(--hairline);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .collections-panel .ui-section-header {
-    flex-wrap: wrap;
-    padding: 0;
-    border: 0;
-  }
-
-  .collections-panel-main > .ui-button-danger {
-    margin-inline-start: auto;
-  }
-
-  .collections-form-row .collections-choice {
-    max-width: 24rem;
-  }
-
-  :is(.collections-panel, .collections-form) .ui-label {
-    text-transform: none;
-    letter-spacing: normal;
-    overflow-wrap: anywhere;
-  }
-
-  :is(.collections-panel-grid, .collections-checkbox) input[type="checkbox"] {
-    accent-color: var(--folio-mark);
-  }
-
-  .collections-table thead th {
-    height: 2.25rem;
-    background: var(--folio-rail);
-    font-weight: 500;
-  }
-
-  .collections-table tbody tr:focus-within td {
-    background: var(--color-surface-hover);
-  }
-
-  :is(.collections-cell-control, .collections-value-button, .collections-view-tab,
-      .collections-item-link, .collections-calendar-item):focus-visible {
-    outline-color: var(--folio-focus);
-  }
-
-  .collections-board-column {
-    background: var(--folio-rail);
-    border-radius: var(--radius-control);
-  }
-
-  .collections-board-card {
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-control);
-    box-shadow: none;
-  }
-
-  .collections-board-heading h2 {
-    overflow-wrap: anywhere;
-  }
-
-  .collections-calendar-weekday,
-  .collections-calendar-outside {
-    background: var(--folio-rail);
-  }
-
-  .collections-calendar-item {
-    border-color: var(--folio-mark);
-    background: var(--folio-mark-soft);
-    font-size: 0.75rem;
-    min-height: 2.75rem;
-  }
-
-  @media (pointer: coarse), (max-width: 639px) {
-    .collections-view-tab {
-      min-height: 2.75rem;
-    }
-
-    .collections-cell-control {
-      font-size: 1rem;
-    }
   }
 }

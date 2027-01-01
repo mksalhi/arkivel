@@ -18,7 +18,7 @@ vi.mock("@/components/AdminContext", () => ({
 import { EnabledModulesProvider } from "@/modules/client";
 import { WIKI_MODULES } from "@/presets";
 import CommandPalette, { openCommandPalette } from "@/components/layout/CommandPalette";
-import Sidebar from "@/components/layout/Sidebar";
+import Navigation from "@/components/layout/Navigation";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -67,11 +67,11 @@ function typeQuery(value: string) {
   });
 }
 
-async function renderSidebar(desktop: boolean) {
+async function renderNavigation(desktop: boolean) {
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: desktop }));
   await act(async () => {
     root.render(
-      <Sidebar
+      <Navigation
         brandName="Arkivel"
         logoMark="/brand/arkivel-logo.svg"
         categories={[{ id: "qa", name: "QA notes", slug: "qa" }]}
@@ -114,7 +114,6 @@ describe("CommandPalette", () => {
     });
     container.remove();
     vi.unstubAllGlobals();
-    localStorage.removeItem("sidebar:collapsed");
   });
 
   it("stays closed until ⌘K / Ctrl+K and then exposes a modal dialog", () => {
@@ -153,9 +152,8 @@ describe("CommandPalette", () => {
     ]);
   });
 
-  it("uncollapses the rail immediately when switching away from Folio", async () => {
-    await renderSidebar(true);
-    key(window, { key: "b", metaKey: true });
+  it("opens the full wiki tree when the palette switches away from Folio", async () => {
+    await renderNavigation(true);
     expect(container.textContent).not.toContain("QA notes");
 
     openWithShortcut();
@@ -167,11 +165,11 @@ describe("CommandPalette", () => {
 
     expect(document.documentElement.dataset.skin).toBe("wiki");
     expect(container.textContent).toContain("QA notes");
-    expect(localStorage.getItem("sidebar:collapsed")).toBe("1");
   });
 
   it("returns focus through the palette and mobile drawer one Escape at a time", async () => {
-    await renderSidebar(false);
+    document.documentElement.dataset.skin = "wiki";
+    await renderNavigation(false);
     const opener = container.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]');
     const search = container.querySelector<HTMLButtonElement>('[aria-label="Search Arkivel"]');
     if (!opener || !search) throw new Error("missing navigation controls");

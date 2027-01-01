@@ -1,0 +1,185 @@
+@import "./navigation.css";
+
+html[data-skin="folio"]:not([data-site-mode="media"]) {
+  color-scheme: light;
+  --font-sans: var(--font-dm), system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-book: var(--font-source), Georgia, serif;
+  --color-background: #fff;
+  --color-surface: #fff;
+  --color-foreground: #303241;
+  --color-heading: #171821;
+  --color-muted: #656777;
+  --color-muted-foreground: var(--color-muted);
+  --color-accent: #5143df;
+  --color-accent-hover: #382cc3;
+  --color-accent-foreground: white;
+  --color-accent-soft: #efedff;
+  --color-wiki-link: var(--color-accent);
+  --color-wiki-link-visited: #6244b2;
+  --color-border: #d9dbe4;
+  --color-border-light: #eaeaf0;
+  --color-surface-hover: #f4f5f9;
+  --color-popover: var(--color-surface);
+  --hairline: var(--color-border-light);
+  --radius-control: 0.625rem;
+  --radius-surface: 1rem;
+  --shadow-overlay: 0 1.125rem 4rem #0d112825, 0 2px 8px #1110250b;
+  --gutter: clamp(1.125rem, 5vw, 5rem);
+  --library: 72rem;
+  --book: 43rem;
+  --tap: 2.5rem;
+  --field-inset: 0.875rem;
+  --dock: 0px;
+  --bar: 4.5rem;
+
+  &[data-theme="dark"] {
+    color-scheme: dark;
+    --color-background: #111216;
+    --color-surface: #191a20;
+    --color-surface-hover: #22242c;
+    --color-foreground: #e4e5ee;
+    --color-heading: #fafaff;
+    --color-muted: #a4a8ba;
+    --color-border: #3a3c49;
+    --color-border-light: #2c2e39;
+    --color-accent: #b9b3ff;
+    --color-accent-hover: #d2ceff;
+    --color-accent-foreground: #1b1256;
+    --color-accent-soft: #2c284e;
+    --color-wiki-link-visited: #c9aceb;
+  }
+  @media (pointer: coarse), (max-width: 767px) { --tap: 2.75rem; }
+  @media (prefers-contrast: more) {
+    --color-muted: var(--color-foreground);
+    --color-border: var(--color-foreground);
+    --color-border-light: var(--color-foreground);
+  }
+
+  body { font: 400 1rem/1.55 var(--font-sans); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  input, select, textarea { accent-color: var(--color-accent); }
+  .wiki-layout { flex-direction: column; padding-block-end: var(--dock); }
+  .wiki-layout, .wiki-content-shell { background: var(--color-background); }
+  .wiki-main-content {
+    --page-pad-top: 0px;
+    --page-pad-x: 0px;
+    --page-pad-bottom: 4rem;
+    --ui-topbar-height: 3.5rem;
+  }
+
+  .ui-page {
+    width: min(var(--library), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block-start: 1rem;
+  }
+  .ui-page-narrow { max-width: 48rem; }
+  .ui-page-narrow > .ui-page-body { max-width: none; }
+  .ui-page-wide, .ui-page-full { width: min(92rem, 100% - 2 * var(--gutter)); }
+  .ui-page-body { gap: 1.875rem; }
+  .ui-page-header, .ui-section-header { align-items: center; border: none; padding: 0; }
+  .ui-page-title, .ui-section-title {
+    font: 720 clamp(1.875rem, 3.25vw, 2.5rem)/1.2 var(--font-sans);
+    letter-spacing: -0.045em;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+  .ui-section-title { font-size: 1.375rem; letter-spacing: -0.032em; }
+  :is(.ui-page-title, .ui-section-title, .ui-label, .ui-button > span)::first-letter {
+    text-transform: uppercase;
+  }
+  :is(.space-intro, .tag-heading, .folio-library) .ui-page-title::first-letter { text-transform: none; }
+  .ui-page-dek { font-size: 1rem; line-height: 1.5; margin-top: 0.625rem; }
+  .ui-section { gap: 1rem; }
+  .ui-topbar {
+    position: static;
+    padding: 0;
+    border: none;
+    margin-bottom: 1.125rem;
+    background: transparent;
+  }
+  .ui-trail { font-size: 0.875rem; }
+  .ui-trail ol { margin-inline-start: -0.4rem; }
+  .ui-trail li:first-child > a::first-letter { text-transform: uppercase; }
+  .ui-topbar:not(:has(.ui-topbar-side, a)) { display: none; }
+  .ui-trail-separator { color: var(--color-muted); }
+  .ui-page-footer { padding: 1.5rem 0; font-size: 0.875rem; }
+  .ui-button, .ui-input, .ui-select, .ui-dropdown-item, .ui-textarea {
+    font-size: 0.9375rem;
+    border-radius: var(--radius-control);
+  }
+  .ui-button, .ui-input, .ui-select, .ui-dropdown-item { min-height: var(--tap); }
+  .ui-button, .ui-dropdown-item { padding-inline: 0.875rem; }
+  :is(.ui-input, .ui-textarea, .ui-select):focus-visible { outline: 1px solid var(--color-accent); outline-offset: 0; }
+  .ui-label { font-size: 0.875rem; font-weight: 600; }
+  .ui-field { gap: 0.375rem; }
+  .ui-button { font-weight: 600; gap: 0.45rem; }
+  .ui-button:not(.ui-button-primary,.ui-button-danger,.ui-button-active,[aria-pressed="true"]) { color: var(--color-foreground); }
+  .ui-icon-button { width: var(--tap); height: var(--tap); border: none; border-radius: 50%; }
+  .ui-icon-button svg { width: 1.2rem; height: 1.2rem; }
+  .ui-dropdown { padding: 0.375rem; }
+  .ui-card-link { border-radius: var(--radius-surface); }
+  .ui-card-body { padding: 1.25rem; }
+  .ui-card-title { font-size: 1.1rem; }
+  .ui-index-row { position: relative; padding-block: 1rem; align-items: center; }
+  .ui-index-title { color: var(--color-heading); font-size: 1rem; font-weight: 650; }
+  .ui-index-detail, .ui-card-description { font-size: 0.9375rem; }
+  .ui-index-meta, .ui-card-meta { font-size: 0.875rem; }
+  .ui-index-row:has(a.ui-index-title):is(:hover,:focus-within) { background: var(--color-surface-hover); }
+  a.ui-index-title::after { content: ""; position: absolute; inset: 0; }
+  :is(.ui-index-detail, .ui-index-meta) :is(a,button,input,select) { position: relative; }
+  .ui-table :is(th,td) { font-size: 0.875rem; padding-block: 0.875rem; }
+  .ui-table a:focus-visible { outline-offset: -2px; }
+  .ui-empty-state {
+    background: var(--color-surface-hover);
+    border: none;
+    border-radius: var(--radius-surface);
+    padding: 2rem 1.25rem;
+  }
+  .ui-empty-state-title { font-size: 1.0625rem; }
+  .ui-empty-state-description { font-size: 0.9375rem; }
+  .wiki-portal { background: none; border: 0; }
+  .wiki-portal-header {
+    padding: 0 0 0.625rem;
+    font-size: 1.1875rem;
+    letter-spacing: -0.025em;
+    background: none;
+    color: var(--color-heading);
+    border-color: var(--hairline);
+  }
+  .wiki-portal-body { padding: 1rem 0; font-size: 1rem; line-height: 1.65; }
+  .tag-cloud { gap: 0.75rem; }
+  .tag-cloud-item {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding-inline: 1rem;
+    color: var(--color-heading);
+    font-size: 0.9375rem;
+    border-radius: 2rem;
+    background: var(--color-surface-hover);
+    border-width: 0 0 0 0.35rem;
+  }
+  .tag-cloud-item:hover { color: var(--color-accent); background: var(--color-accent-soft); }
+  .tag-cloud-item span { font-size: 0.875rem; }
+
+  @media (max-width: 900px) {
+    --bar: 3.875rem;
+    --dock: calc(4rem + env(safe-area-inset-bottom));
+    .ui-page { padding-block-start: 0.5rem; }
+    .ui-trail li:not(:nth-last-child(2)), .ui-trail-separator { display: none; }
+    .ui-trail li a { min-height: var(--tap); line-height: var(--tap); padding-block: 0; color: var(--color-accent); font-weight: 600; }
+    .ui-trail a::before { content: "‹"; font-size: 1.375rem; vertical-align: -0.05em; margin-inline-end: 0.4rem; }
+    .ui-topbar { gap: 0.25rem; margin-bottom: 0.5rem; }
+    .ui-input, .ui-select, .ui-textarea { font-size: 1rem; }
+    .ui-topbar-side .ui-button { padding-inline: 0.625rem; }
+    .ui-page-body { gap: 1.5rem; }
+  }
+  @media (max-width: 639px) {
+    .ui-page-header, .ui-section-header { align-items: flex-start; }
+    .ui-page-actions, .ui-section-actions { max-width: 100%; }
+  }
+}
