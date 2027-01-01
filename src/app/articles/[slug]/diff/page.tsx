@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { articleVisibilityFilter } from "@/lib/article-visibility";
 import { isAdmin } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { formatDate, stripHtml } from "@/lib/utils";
+import { formatDate, revisionText } from "@/lib/utils";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -78,13 +78,9 @@ export default async function DiffPage({ params, searchParams }: Props) {
   );
 }
 
-function plainText(html: string) {
-  return html.split(/<\/?(?:p|div|br|h[1-6]|li|ul|ol|blockquote|hr)\b[^>]*>/i).map(stripHtml).filter(Boolean).join("\n");
-}
-
 function compare(before: string, after: string, inline: boolean) {
-  const a = plainText(before);
-  const b = plainText(after);
+  const a = revisionText(before);
+  const b = revisionText(after);
   if (a === b) return [];
   if (!inline) return diff(a.split("\n"), b.split("\n"));
 

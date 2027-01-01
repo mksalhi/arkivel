@@ -5,6 +5,7 @@ import {
   formatRelativeDate,
   truncateText,
   stripHtml,
+  revisionText,
   wordCount,
   readingTime,
   formatFileSize,
@@ -89,6 +90,11 @@ describe("stripHtml", () => {
   it("handles nbsp", () => {
     expect(stripHtml("hello&nbsp;world")).toBe("hello world");
   });
+});
+
+it("preserves code indentation and line breaks when comparing revisions", () => {
+  const html = '<p>Try  this</p><pre><code class="language-python">if x &lt; 2:\n    run()</code></pre><p>Done</p>';
+  expect(revisionText(html)).toBe("Try this\nif x < 2:\n    run()\nDone");
 });
 
 describe("wordCount", () => {
