@@ -1,7 +1,3 @@
-/**
- * Server-side data access for collections. Every mutation validates against the
- * collection's schema and writes an audit entry; slugs are generated and de-duplicated here.
- */
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
@@ -211,6 +207,7 @@ export async function listPeople() {
 // ---------------------------------------------------------------------------
 
 export type CreateCollectionInput = {
+  slug?: string;
   name: string;
   description?: string | null;
   icon?: string | null;
@@ -226,21 +223,21 @@ function cleanName(value: unknown, field = "name"): string {
   return name;
 }
 
-async function cleanSchema(input: unknown): Promise<PropertySchema> {
+async function cleanSchema(input: unknown, db: Prisma.TransactionClient = prisma): Promise<PropertySchema> {
   const result = validateSchema(input);
   if (!result.ok) throw new CollectionValidationError("invalid schema", { schema: result.errors.join("; ") });
   for (const property of result.value) {
     if (property.type !== "relation") continue;
-    const target = await prisma.collection.findUnique({ where: { id: property.collectionId }, select: { id: true } });
+    const target = await db.collection.findUnique({ where: { id: property.collectionId }, select: { id: true } });
     if (!target) throw new CollectionValidationError("invalid relation", { [property.id]: "target collection not found" });
   }
   return result.value;
 }
 
-async function cleanCategoryId(value: unknown): Promise<string | null> {
+async function cleanCategoryId(value: unknown, db: Prisma.TransactionClient = prisma): Promise<string | null> {
   if (value === undefined || value === null || value === "") return null;
   if (typeof value !== "string") throw new CollectionValidationError("invalid space", { categoryId: "must be an id" });
-  const category = await prisma.category.findUnique({ where: { id: value }, select: { id: true } });
+  const category = await db.category.findUnique({ where: { id: value }, select: { id: true } });
   if (!category) throw new CollectionValidationError("space not found", { categoryId: "unknown space" });
   return category.id;
 }
@@ -253,13 +250,13 @@ function cleanKind(value: unknown): ViewKind {
   return value as ViewKind;
 }
 
-export async function createCollection(input: CreateCollectionInput): Promise<CollectionDTO> {
+export async function createCollection(input: CreateCollectionInput, db: Prisma.TransactionClient = prisma): Promise<CollectionDTO> {
   const name = cleanName(input.name);
-  const schema = await cleanSchema(input.schema);
-  const categoryId = await cleanCategoryId(input.categoryId);
+  const schema = await cleanSchema(input.schema, db);
+  const categoryId = await cleanCategoryId(input.categoryId, db);
   const description = typeof input.description === "string" ? input.description.trim() || null : null;
   const icon = typeof input.icon === "string" ? input.icon.trim() || null : null;
-  const slug = await uniqueSlug(name, (candidate) => collectionSlugTaken(candidate));
+  const slug = input.slug ?? await uniqueSlug(name, (candidate) => collectionSlugTaken(candidate));
 
   const views = (input.views?.length ? input.views : [{ name: "table", slug: "table", isDefault: true }]).map((view, index) => {
     const viewName = cleanName(view.name, "view name");
@@ -282,7 +279,7 @@ export async function createCollection(input: CreateCollectionInput): Promise<Co
     view.slug = candidate;
   }
 
-  const row = await prisma.collection.create({
+  const row = await db.collection.create({
     data: {
       name,
       slug,
@@ -295,7 +292,7 @@ export async function createCollection(input: CreateCollectionInput): Promise<Co
     include: collectionInclude,
   });
 
-  await logAudit("collection.create", { type: "collection", id: row.id, label: row.name }, { slug: row.slug, template: true });
+  if (db === prisma) await logAudit("collection.create", { type: "collection", id: row.id, label: row.name }, { slug: row.slug, template: true });
   return toCollectionDTO(row);
 }
 
@@ -387,22 +384,22 @@ async function cleanProperties(schema: PropertySchema, input: unknown, db: Prism
   return result.value;
 }
 
-export async function createItem(collection: CollectionDTO, input: ItemInput): Promise<ItemDTO> {
+export async function createItem(collection: CollectionDTO, input: ItemInput, db: Prisma.TransactionClient = prisma): Promise<ItemDTO> {
   const title = cleanTitle(input.title, true)!;
-  const properties = await cleanProperties(collection.schema, input.properties ?? {});
-  const articleId = (await cleanArticleId(input.articleId)) ?? null;
-  const last = await prisma.collectionItem.findFirst({
+  const properties = await cleanProperties(collection.schema, input.properties ?? {}, db);
+  const articleId = (await cleanArticleId(input.articleId, undefined, db)) ?? null;
+  const last = await db.collectionItem.findFirst({
     where: { collectionId: collection.id },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
   const sortOrder = typeof input.sortOrder === "number" && Number.isFinite(input.sortOrder) ? input.sortOrder : (last?.sortOrder ?? -1) + 1;
 
-  const row = await prisma.collectionItem.create({
+  const row = await db.collectionItem.create({
     data: { collectionId: collection.id, title, properties: json(properties), articleId, sortOrder },
     include: { article: { select: { id: true, slug: true, title: true } } },
   });
-  await logAudit("collection.item.create", { type: "collection_item", id: row.id, label: row.title }, { collectionId: collection.id });
+  if (db === prisma) await logAudit("collection.item.create", { type: "collection_item", id: row.id, label: row.title }, { collectionId: collection.id });
   return toItemDTO(row, collection.schema);
 }
 

@@ -29,10 +29,7 @@ provide.
 
 ## before any target
 
-Set the build-time public values (`ARKIVEL_SITE_MODE` and every
-`NEXT_PUBLIC_*`) before building and rebuild when they change. Set the runtime
-values (`DATABASE_URL`, `ARKIVEL_REGISTRATION`, storage, OAuth) on the host.
-The root `.env.example` lists all of them.
+Choose a [preset](../README.md#choose-a-preset) with `ARKIVEL_PRESET`. Use the same preset and `NEXT_PUBLIC_*` values at build time and runtime. Rebuild when they change. Set `DATABASE_URL`, `ARKIVEL_REGISTRATION`, optional `ARKIVEL_MODULES`, storage and OAuth on the host. The root [.env.example](../.env.example) lists the settings.
 
 After the first start, create the owner account inside the running container:
 
@@ -40,11 +37,11 @@ After the first start, create the owner account inside the running container:
 printf '%s' "$owner_password" | <exec into app> node scripts/bootstrap-owner.mjs --username owner --email owner@example.com
 ```
 
-Each target's README shows its exec command.
+Each target's README shows its exec command. Sign in and open **Admin → Setup** to create the preset's collections. A wiki works immediately. Setup always asks before adding collections or examples.
 
 ## published image
 
 Every release publishes `ghcr.io/mohammed-alsalhi/arkivel:vX.Y.Z` built with the
-default wiki mode and branding, plus a portable `.tar.gz` on the GitHub release.
+default wiki preset and branding, plus a portable `.tar.gz` on the GitHub release.
 Use it when the defaults fit; build from source when you need other public
 values, because Next.js compiles them into the bundle.

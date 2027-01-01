@@ -11,7 +11,6 @@ const feeds: ModuleDefinition = {
     help: "subscribe to `/feed.xml` (rss) or `/feed/atom` for recently published pages.",
     features: ["feeds — rss and atom feeds of recently published pages at `/feed.xml` and `/feed/atom`."],
   },
-  defaultEnabled: true,
 };
 
 export default feeds;

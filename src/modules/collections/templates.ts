@@ -88,7 +88,6 @@ const coursesSchema: PropertySchema = [
 
 const courseworkSchema: PropertySchema = [
   ...tasksSchema.filter((property) => property.id !== "assignee"),
-  // The course workspace kit binds this property to its courses collection.
   { id: "course", name: "course", type: "text" },
   { id: "kind", name: "kind", type: "select", options: [
     { id: "assignment", label: "assignment", tone: "default" },
@@ -155,11 +154,9 @@ const watchlistSchema: PropertySchema = [
   { id: "notes", name: "notes", type: "text" },
   // The media module keys saved titles by this ("movie:693134"); blank for hand-added rows.
   { id: "tmdb", name: "tmdb id", type: "text" },
-  // Kit rows start as samples; any edit clears it so "remove samples" leaves your titles alone.
   { id: "sample", name: "starter title", type: "checkbox" },
 ];
 
-// Episode marks for a series in the watchlist; the watchlist kit binds `show`.
 const episodesSchema: PropertySchema = [
   { id: "title", name: "episode", type: "title" },
   { id: "show", name: "show", type: "text" },

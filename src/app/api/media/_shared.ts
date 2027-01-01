@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
+import { WATCHLIST_SLUG } from "@/media/library";
 import { listItems, resolveCollection } from "@/modules/collections/queries";
 import type { CollectionDTO, ItemDTO } from "@/modules/collections/model";
 import { MediaError } from "@/modules/media/tmdb";
-
-export const WATCHLIST_SLUG = "watchlist";
-export const EPISODES_SLUG = "episodes";
 
 export async function watchlistCollection(): Promise<CollectionDTO | null> {
   return resolveCollection(WATCHLIST_SLUG);
@@ -33,4 +31,4 @@ export function handleMediaError(error: unknown): NextResponse {
 }
 
 export const noWatchlist = () =>
-  NextResponse.json({ error: "no watchlist collection yet. apply the watchlist kit from /admin/kits." }, { status: 409 });
+  NextResponse.json({ error: "no watchlist collection yet. add the media library in admin setup." }, { status: 409 });

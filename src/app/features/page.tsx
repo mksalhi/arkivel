@@ -47,11 +47,10 @@ export default async function FeaturesPage() {
             <FeatureItem title="in-place editor">
               in folio the page is the editor: a big title, a property list, and a bare body with a{" "}
               <InlineCode>/</InlineCode> block menu and a selection toolbar for headings, lists, links,
-              wiki links, tables, code blocks, and images. the wiki skin keeps a framed form with a toolbar.
+              wiki links, tables and code blocks. the wiki skin keeps a framed form with a toolbar.
             </FeatureItem>
             <FeatureItem title="page reader">
-              read in the three-pane shell with navigation on the left and the local graph,
-              outline, and backlinks on the right.
+              read with navigation on the left and the page outline and backlinks on the right.
             </FeatureItem>
           </ul>
         </SectionPanel>
@@ -97,13 +96,12 @@ export default async function FeaturesPage() {
           <ul className="list-disc space-y-2 pl-5">
             <FeatureItem title="accounts and admin">
               account sessions protect write operations. administrators manage users, categories,
-              tags, redirects, modules, imports, and the audit log from{" "}
+              tags, redirects and the audit log from{" "}
               <Link href="/admin">admin</Link>.
             </FeatureItem>
             <FeatureItem title="modules">
-              optional features — graph, assets, import, export, api, feeds, share, media — are enabled per
-              deployment with <InlineCode>ARKIVEL_MODULES</InlineCode> or from{" "}
-              <Link href="/admin/modules">admin › modules</Link>.
+              choose a starting point with <InlineCode>ARKIVEL_PRESET</InlineCode>. add collections or customize modules in{" "}
+              <Link href="/admin/setup">admin › setup</Link>.
             </FeatureItem>
           </ul>
         </SectionPanel>

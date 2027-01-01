@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      ARKIVEL_SITE_MODE: wiki
+      ARKIVEL_PRESET: wiki
       DATABASE_URL: postgresql://fake:fake@localhost:5432/fake
     steps:
       - uses: actions/checkout@v7
@@ -65,18 +65,19 @@ jobs:
         run: test -f .next/standalone/server.js
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [lint-and-type-check, test, build]
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { skin: folio, mode: wiki }
-          - { skin: wiki, mode: wiki }
-          - { skin: editorial, mode: docs }
-          - { skin: compact, mode: docs }
-          - { skin: compact, mode: docs, access: private }
+          - { skin: folio, preset: wiki }
+          - { skin: wiki, preset: wiki }
+          - { skin: editorial, preset: docs }
+          - { skin: compact, preset: docs }
+          - { skin: compact, preset: docs, access: private }
+          - { skin: folio, preset: media }
     services:
       postgres:
         image: postgres:16-alpine
@@ -92,7 +93,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      ARKIVEL_SITE_MODE: ${{ matrix.mode }}
+      ARKIVEL_PRESET: ${{ matrix.preset }}
       ARKIVEL_ACCESS: ${{ matrix.access || 'public' }}
       ARKIVEL_STORAGE: local
       ARKIVEL_UPLOAD_DIR: /tmp/arkivel-e2e-uploads
@@ -116,11 +117,14 @@ jobs:
         run: npm run db:deploy
       - name: Verify concurrent owner setup
         run: node scripts/check-owner-setup.mjs
+      - name: Verify preset rollback and concurrent retries
+        if: matrix.preset == 'wiki' && matrix.skin == 'folio'
+        run: npm test -- src/presets/__tests__/setup.postgres.test.ts
       - name: Seed focused smoke fixtures
         run: npm run qa:seed-smoke
       - name: Rehearse backup and restore
         if: matrix.access == 'private'
-        run: node scripts/check-backup.mjs
+        run: PATH="/usr/lib/postgresql/16/bin:$PATH" node scripts/check-backup.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Start Arkivel
@@ -144,7 +148,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-${{ matrix.skin }}-${{ matrix.access || 'public' }}
+          name: playwright-${{ matrix.preset }}-${{ matrix.skin }}-${{ matrix.access || 'public' }}
           path: |
             playwright-report/
             test-results/

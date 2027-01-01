@@ -1,5 +1,6 @@
 'use client'
 
+import { useAdmin } from '@/components/AdminContext'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -23,6 +24,7 @@ async function logout() {
 }
 
 export default function Nav() {
+  const admin = useAdmin()
   const pathname = usePathname()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -94,6 +96,7 @@ export default function Nav() {
           <DialogTitle className="text-xl">Your library, on your Arkivel.</DialogTitle>
           <DialogDescription>Titles and episode progress are saved in this Arkivel&rsquo;s database, so they follow you across devices.</DialogDescription>
           <p className="muted">{health?.catalog === 'live' ? 'Live movie search is connected.' : 'You’re exploring a curated sample catalogue. Full catalogue search is available when a TMDB key is configured.'}</p>
+          {admin && <Link href="/admin/setup" className="underline" onClick={() => setInfoOpen(false)}>Manage setup</Link>}
           <LibraryBackup canEdit={canEdit} onPendingChange={setBackupPending} />
           {health?.sample_library && canEdit && <div className="mt-2 border-t border-border pt-4"><p className="muted mb-3">We included sample titles to help you explore. Titles you added or edited will stay when you remove them.</p><Button variant="destructive" className="w-full" disabled={clearing || backupPending} onClick={() => confirmClear ? clearSamples() : setConfirmClear(true)}>{clearing ? 'Removing…' : confirmClear ? 'Confirm: remove sample titles' : 'Remove sample titles'}</Button></div>}
           {error && <p role="alert" className="error-message">{error}</p>}

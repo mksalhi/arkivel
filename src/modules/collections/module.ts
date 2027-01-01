@@ -14,10 +14,9 @@ const collections: ModuleDefinition = {
   docs: {
     help: "open [collections](/collections) for tasks, courses, and reading lists. switch between table, board, list, and calendar, or import a course-sync export into coursework; items can link to pages.",
     features: [
-      "collections — typed properties and linked items with shared table, board, list, and calendar views, search, filters, and sorting; the course workspace kit supports repeatable metadata imports with a preview.",
+      "collections — typed properties and linked items with shared table, board, list, and calendar views, search, filters, and sorting; the course workspace preset supports repeatable metadata imports with a preview.",
     ],
   },
-  defaultEnabled: true,
 };
 
 export default collections;

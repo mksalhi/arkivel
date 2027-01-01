@@ -12,7 +12,7 @@ test.describe("focused core navigation", () => {
       await expect(page.locator("html")).toHaveAttribute("data-skin", process.env.NEXT_PUBLIC_ARKIVEL_SKIN);
     }
 
-    await expect(page.getByRole("heading", { level: 1, name: process.env.ARKIVEL_SITE_MODE === "docs" ? /the field guide/ : "home", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: process.env.ARKIVEL_PRESET === "docs" ? /the field guide/ : "home", exact: true })).toBeVisible();
 
     const navigation = page.getByRole("complementary", { name: "Wiki navigation" });
     await expect(navigation).toBeVisible();

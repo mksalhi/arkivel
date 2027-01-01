@@ -1,32 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  default: {
-    systemSetting: {
-      findUnique: vi.fn(),
-    },
-  },
-}));
+vi.mock("@/presets", async (load) => {
+  const { resolvePreset } = await load<typeof import("@/presets")>();
+  return { preset: resolvePreset("wiki") };
+});
 
-import prisma from "@/lib/prisma";
+const findUnique = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/prisma", () => ({ default: { systemSetting: { findUnique } } }));
+
 import { getEnabledModules, isModuleEnabled, moduleDisabledResponse, requireModule } from "../enabled";
-
-const findUnique = vi.mocked(prisma.systemSetting.findUnique);
-const previousEnv = process.env.ARKIVEL_MODULES;
 
 describe("enabled modules (server)", () => {
   beforeEach(() => {
     findUnique.mockReset();
     findUnique.mockResolvedValue(null);
-    delete process.env.ARKIVEL_MODULES;
+    vi.stubEnv("ARKIVEL_MODULES", undefined);
   });
 
-  afterEach(() => {
-    if (previousEnv === undefined) delete process.env.ARKIVEL_MODULES;
-    else process.env.ARKIVEL_MODULES = previousEnv;
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
-  it("uses every module's default when the environment and the override are both absent", async () => {
+  it("uses the wiki defaults when the environment and the override are both absent", async () => {
     expect(await getEnabledModules()).toEqual(["collections", "graph", "assets", "import", "export", "api", "feeds", "share"]);
     expect(findUnique).toHaveBeenCalledWith({ where: { id: "modules" }, select: { config: true } });
   });
@@ -38,16 +31,16 @@ describe("enabled modules (server)", () => {
 
   it("lets the modules system setting override the environment", async () => {
     process.env.ARKIVEL_MODULES = "graph,api";
-    findUnique.mockResolvedValue({ config: { enabled: ["feeds", "bogus"] } } as never);
+    findUnique.mockResolvedValue({ config: { enabled: ["feeds", "bogus"] } });
     expect(await getEnabledModules()).toEqual(["feeds"]);
     expect(await isModuleEnabled("feeds")).toBe(true);
     expect(await isModuleEnabled("graph")).toBe(false);
   });
 
-  it("falls back to the environment when the database is unreachable", async () => {
+  it("does not silently enable modules when the stored selection cannot be read", async () => {
     process.env.ARKIVEL_MODULES = "share";
     findUnique.mockRejectedValue(new Error("no database"));
-    expect(await getEnabledModules()).toEqual(["share"]);
+    await expect(getEnabledModules()).rejects.toThrow("no database");
   });
 
   it("gates pages with notFound and route handlers with a 404 json response", async () => {

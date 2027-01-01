@@ -4,7 +4,8 @@ import { requireCollectionEditor } from "@/modules/collections/access";
 import { createItem, getItem, listItems, resolveCollection, updateItem } from "@/modules/collections/queries";
 import { getSeason } from "@/modules/media/tmdb";
 import { handleRouteError, readJson } from "../../collections/_shared";
-import { EPISODES_SLUG, handleMediaError, noWatchlist, watchlistCollection } from "../_shared";
+import { EPISODES_SLUG } from "@/media/library";
+import { handleMediaError, noWatchlist, watchlistCollection } from "../_shared";
 
 const today = () => new Date().toISOString().slice(0, 10);
 

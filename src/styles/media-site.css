@@ -1,5 +1,3 @@
-/* ── Media site mode: base rules and the component classes the library pages
-   use. Tokens live in tokens.css under html[data-site-mode="media"]. ── */
 html[data-site-mode="media"] body {
   min-height: 100dvh;
   font-size: 1rem;

@@ -9,7 +9,7 @@ primary_region = "ams"
   dockerfile = "../docker/Dockerfile"
   # Public values are compiled into the image; set them here, not as secrets.
   [build.args]
-    ARKIVEL_SITE_MODE = "wiki"
+    ARKIVEL_PRESET = "wiki"
     NEXT_PUBLIC_BASE_URL = "https://arkivel.fly.dev"
 
 [env]

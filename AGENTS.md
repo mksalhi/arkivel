@@ -1,14 +1,12 @@
 # Arkivel contributor instructions
 
-Arkivel is an open-source knowledge base with three interfaces, chosen by `ARKIVEL_SITE_MODE`:
+Read `docs/modules-and-collections.md` before adding anything and `.agents/design.md` before touching the interface.
 
-- `wiki`: the knowledge base.
-- `docs`: a versioned reading index over published articles in the documentation collection.
-- `media`: a personal film and series library (the worked example of Arkivel serving a non-wiki domain), on the same backend, database, accounts, and admin. It runs the `watchlist` kit and the `media` module; `src/media/` composes them into the library the shell reads.
+- **Core** is fixed. Articles, wiki links, search, spaces (categories), tags, revisions, users, sessions, permissions, audit, admin, settings, the command palette and reader skins are shared.
+- **Modules** add capabilities. Use `src/modules/registry.ts` for module resolution. A module never imports another module. Compose them in routes, presets, `src/documentation/` or `src/media/`. Check whether a collection template covers the need before adding any table.
+- **Presets** in `src/presets/` choose a shell and default modules and offer collection setup. `ARKIVEL_PRESET` defaults to `wiki`. Changing it never writes data. Keep `/admin/setup` additive and transactional. Preserve custom collections and module choices. Examples require explicit opt-in.
 
-The core is fixed: articles, wiki links, search, spaces (categories), tags, revisions, users, sessions, audit, admin, and settings. Everything else is either a **module** (graph, assets, import, export, api, feeds, share, collections, media — enabled per deployment via `ARKIVEL_MODULES` and `/admin/modules`) or a **collection template** on the generic collections engine. Read `docs/modules-and-collections.md` before adding anything and `.agents/design.md` before touching the interface: no new table without first asking whether a collection template covers the need; a module never imports another module (route handlers, kits, and `src/media/` are where modules compose); there are no third-party plugins or a marketplace. Live collaboration, gamification, and social feeds remain outside the product. AI stays optional and behind a key: the only use is the media library's mood pick, which falls back to local matching.
-
-Product decisions on record: the four built-in skins (`folio`, `wiki`, `editorial`, `compact`) with a per-user choice in settings and the `⌘K` command palette are part of the core retrieval path. Skins may expand layout, typography, density, and component presentation while sharing behavior, accessibility, and permissions. Instance branding belongs in runtime settings; avoid arbitrary executable themes or a marketplace. Per-deployment modules, the collections engine, and starter kits are the configurability model. A **site mode** is a shell (pages and presentation) over the shared backend; each shell owns its look, so the media shell's dark coral theme is part of that mode, not a third wiki skin.
+The wiki and docs shells share four built-in skins (`folio`, `wiki`, `editorial`, `compact`) and a per-user choice in settings. Skins may vary layout, typography, density and component presentation. Keep behavior, accessibility and permissions consistent across skins. The media shell owns its dark coral design and uses the same database, accounts and admin. Instance branding belongs in runtime settings. No executable themes, third-party plugins or marketplace. Live collaboration, gamification and social feeds remain outside the product. AI is optional and behind a key, only for media mood picks with a local fallback.
 
 ## Safety
 

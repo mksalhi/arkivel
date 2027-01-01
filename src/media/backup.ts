@@ -4,9 +4,8 @@
  */
 import prisma from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
-import { readSchema, validateProperties, type PropertySchema } from "@/modules/collections/properties";
-import { getTemplate } from "@/modules/collections/templates";
-import { LibraryError, readLibrary, type EpisodeRef } from "./library";
+import { readSchema, validateProperties } from "@/modules/collections/properties";
+import { EPISODES_SLUG, LibraryError, readLibrary, WATCHLIST_SLUG, type EpisodeRef } from "./library";
 import { BACKDROP_BASE, POSTER_BASE, episodeTitle, moodId, statusId, tmdbKeyOf, toMediaKind, toWatchlistItem, toEpisodeProgress } from "./convert";
 import type { EpisodeProgress, Library, WatchlistItem } from "./types";
 import { InputError, POSTER_PATH, episode, integer, moodTags, newItem, record, text, watchStatus } from "./validation";
@@ -145,22 +144,11 @@ export async function previewRestore(backup: Library): Promise<RestoreStats> {
 export async function restoreBackup(backup: Library): Promise<RestoreStats> {
   const stats = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Collection" WHERE slug IN ('watchlist', 'episodes') ORDER BY id FOR UPDATE`;
-    const collections = await tx.collection.findMany({ where: { slug: { in: ["watchlist", "episodes"] } } });
-    const watchlist = collections.find((row) => row.slug === "watchlist");
-    const episodes = collections.find((row) => row.slug === "episodes");
-    if (!watchlist || !episodes) throw new LibraryError("apply the watchlist kit before restoring a library.", 409);
-    const schemas = new Map<string, PropertySchema>();
-    for (const collection of collections) {
-      const schema = readSchema(collection.schema);
-      // Upgrade the two import fields on older kits without changing existing properties.
-      for (const field of getTemplate(collection.slug)!.schema.filter((field) => field.id === "watched_at" || field.id === "release_date")) {
-        const existing = schema.find((property) => property.id === field.id);
-        if (existing && existing.type !== field.type) throw new InputError(`Restore needs the ${field.id} property to be ${field.type}.`);
-        if (!existing) schema.push(field);
-      }
-      schemas.set(collection.id, schema);
-      await tx.collection.update({ where: { id: collection.id }, data: { schema } });
-    }
+    const collections = await tx.collection.findMany({ where: { slug: { in: [WATCHLIST_SLUG, EPISODES_SLUG] } } });
+    const watchlist = collections.find((row) => row.slug === WATCHLIST_SLUG);
+    const episodes = collections.find((row) => row.slug === EPISODES_SLUG);
+    if (!watchlist || !episodes) throw new LibraryError("finish media setup before restoring a library.", 409);
+    const schemas = new Map(collections.map((row) => [row.id, readSchema(row.schema)]));
     const relation = schemas.get(episodes.id)!.find((property) => property.id === "show");
     if (relation?.type !== "relation" || relation.collectionId !== watchlist.id) throw new InputError("Episode marks must relate to the watchlist collection.");
     await tx.$queryRaw`SELECT id FROM "CollectionItem" WHERE "collectionId" IN (${watchlist.id}, ${episodes.id}) ORDER BY id FOR UPDATE`;
@@ -175,7 +163,7 @@ export async function restoreBackup(backup: Library): Promise<RestoreStats> {
     function checked(collectionId: string, properties: Record<string, unknown>) {
       const schema = schemas.get(collectionId)!;
       const result = validateProperties(schema, properties);
-      if (!result.ok || Object.keys(properties).some((key) => !schema.some((field) => field.id === key))) throw new InputError("Restore properties no longer match the watchlist kit. Nothing was imported.");
+      if (!result.ok || Object.keys(properties).some((key) => !schema.some((field) => field.id === key))) throw new InputError("Restore properties no longer match the media preset. Nothing was imported.");
       return result.value;
     }
     const ids = new Map<string, string>();

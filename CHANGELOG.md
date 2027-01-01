@@ -2,6 +2,10 @@
 
 ## unreleased
 
+- **breaking** — replace `ARKIVEL_SITE_MODE` with `ARKIVEL_PRESET` and rebuild. An unset preset starts a wiki. Docs and media now have their own module defaults. Existing saved selections still apply.
+- **breaking** — replace the kits and modules admin pages and endpoints with `/admin/setup` and `/api/admin/setup`. The public v1 contract is unchanged.
+- preview and add collections, views, links, optional examples and required module changes in one transaction. Setup preserves existing collections and never disables other modules.
+
 - remove leftover settings: user preferences other than skin, maintenance / read-only / background-task modes, the `ADMIN_SECRET` development bypass, the Vercel build and Blob storage paths, kit skin recommendations, and the unused `NEXT_PUBLIC_APP_VERSION`
 - define public branding defaults once in `src/lib/config.ts`; Compose and the Dockerfile only pass values through
 - drop the duplicate prisma seed, the unwired media release check, and the design qa screenshots

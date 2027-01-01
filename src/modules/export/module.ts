@@ -12,7 +12,6 @@ const exportModule: ModuleDefinition = {
       "export — download the full wiki or one category as markdown or a zip archive from [export](/export).",
     ],
   },
-  defaultEnabled: true,
 };
 
 export default exportModule;

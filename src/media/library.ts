@@ -1,8 +1,3 @@
-/**
- * The media library over the collections engine. Composes the collections
- * queries with the media module's metadata, the way `src/kits/apply.ts`
- * composes kits; modules never import each other. Server only.
- */
 import type { CollectionDTO, ItemDTO } from "@/modules/collections/model";
 import { createItem, deleteItem, getItem, listItems, resolveCollection, updateItem } from "@/modules/collections/queries";
 import { getSeason, getTitle, hasLiveTmdb } from "@/modules/media/tmdb";
@@ -20,7 +15,7 @@ export const EPISODES_SLUG = "episodes";
 
 async function collections(): Promise<{ watchlist: CollectionDTO; episodes: CollectionDTO }> {
   const [watchlist, episodes] = await Promise.all([resolveCollection(WATCHLIST_SLUG), resolveCollection(EPISODES_SLUG)]);
-  if (!watchlist || !episodes) throw new LibraryError("the library is not set up yet. an admin can apply the watchlist kit.", 409);
+  if (!watchlist || !episodes) throw new LibraryError("the library is not set up yet. an admin can finish setup.", 409);
   return { watchlist, episodes };
 }
 
@@ -191,8 +186,8 @@ export async function libraryHealth(canEdit: boolean) {
   try {
     const { watchlist } = await collections();
     sample = (await allRows(watchlist)).some((row) => row.properties.sample === true);
-  } catch {
-    // No library yet: the health report still describes the configuration.
+  } catch (error) {
+    if (!(error instanceof LibraryError) || error.status !== 409) throw error;
   }
   return {
     mode: "hosted" as const,

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("documentation reading", () => {
-  test.skip(process.env.ARKIVEL_SITE_MODE !== "docs", "documentation deployment only");
+  test.skip(process.env.ARKIVEL_PRESET !== "docs", "documentation deployment only");
   test("versions preserve topics and reading order excludes hidden articles", async ({ page, isMobile }) => {
     await page.goto("/");
     await expect(page.locator(".docs-hero")).toContainText("v2.0 / 2 published pages");

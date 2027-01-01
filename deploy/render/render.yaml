@@ -27,7 +27,7 @@ services:
       - key: ARKIVEL_UPLOAD_DIR
         value: /app/data/uploads
       # Public values compile into the image; Render passes envVars as build args.
-      - key: ARKIVEL_SITE_MODE
+      - key: ARKIVEL_PRESET
         value: wiki
       - key: NEXT_PUBLIC_BASE_URL
         value: https://arkivel.onrender.com

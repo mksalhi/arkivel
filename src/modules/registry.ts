@@ -1,3 +1,4 @@
+import type { Preset } from "@/presets";
 import api from "./api/module";
 import assets from "./assets/module";
 import collections from "./collections/module";
@@ -14,13 +15,8 @@ export const MODULES: readonly ModuleDefinition[] = [collections, graph, assets,
 
 export const MODULE_IDS: readonly ModuleId[] = MODULES.map((module) => module.id);
 
-/** The enabled set when neither `ARKIVEL_MODULES` nor an admin override is present. */
-export const DEFAULT_ENABLED_MODULES: readonly ModuleId[] = MODULES.filter((module) => module.defaultEnabled).map(
-  (module) => module.id,
-);
-
 export function isModuleId(value: unknown): value is ModuleId {
-  return typeof value === "string" && (MODULE_IDS as readonly string[]).includes(value);
+  return MODULE_IDS.some((id) => id === value);
 }
 
 export function moduleById(id: ModuleId): ModuleDefinition | undefined {
@@ -33,28 +29,26 @@ export function normalizeModuleIds(values: readonly unknown[]): ModuleId[] {
   return MODULE_IDS.filter((id) => known.has(id));
 }
 
-/** Parses `ARKIVEL_MODULES` (a comma list). Unset or blank means every module's default. */
-export function parseModuleIds(env: string | undefined): ModuleId[] {
-  const trimmed = env?.trim();
-  if (!trimmed) return [...DEFAULT_ENABLED_MODULES];
-  return normalizeModuleIds(trimmed.split(",").map((part) => part.trim().toLowerCase()));
+export const REQUIRED: Record<Preset["shell"], ModuleId[]> = {
+  wiki: [],
+  docs: ["collections"],
+  media: ["collections", "media"],
+};
+
+export function resolveModules(preset: Preset, env: string | undefined, config: unknown) {
+  const defaults = env?.trim()
+    ? normalizeModuleIds(env.split(",").map((id) => id.trim().toLowerCase()))
+    : normalizeModuleIds(preset.modules);
+  const override = config && typeof config === "object" && "enabled" in config && Array.isArray(config.enabled)
+    ? normalizeModuleIds(config.enabled)
+    : null;
+  const requested = override ?? defaults;
+  const required = REQUIRED[preset.shell];
+  const enabled = normalizeModuleIds([...requested, ...required]);
+  return { defaults, override, requested, required, enabled };
 }
 
-/** The admin override stored in the `modules` SystemSetting row: `config: { enabled: ModuleId[] }`. */
-export function parseModuleOverride(config: unknown): ModuleId[] | null {
-  if (!config || typeof config !== "object") return null;
-  const enabled = (config as { enabled?: unknown }).enabled;
-  if (!Array.isArray(enabled)) return null;
-  return normalizeModuleIds(enabled);
-}
-
-/**
- * Resolution order: the env list (or defaults), then the admin override when
- * one is stored. Pure, so it can be tested without a database.
- */
-export function resolveEnabledModules(env: string | undefined, override: unknown): ModuleId[] {
-  return parseModuleOverride(override) ?? parseModuleIds(env);
-}
+export type ModuleState = ReturnType<typeof resolveModules>;
 
 function routeMatches(route: string, pathname: string): boolean {
   const routeSegments = route.split("/").filter(Boolean);

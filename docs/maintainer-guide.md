@@ -2,7 +2,7 @@
 
 ## deploy
 
-Pick a site mode, give the instance its own domain, database, and environment, and follow [deploy/](../deploy/README.md).
+Choose a [preset](../README.md#choose-a-preset), give the instance its own domain, database, and environment, and follow [deploy/](../deploy/README.md).
 
 ## migrations
 
@@ -33,4 +33,4 @@ npm run build
 npm run release:docs-sync
 ```
 
-CI runs the same checks, the Playwright suite against every skin, and a backup restore rehearsal.
+CI also tests preset rollback and concurrent retries against an empty local `arkivel_e2e` database before seeding fixtures. Playwright covers all four skins, private access and the keyless media library. The private job rehearses backup restore.

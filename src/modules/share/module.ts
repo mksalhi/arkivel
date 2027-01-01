@@ -11,7 +11,6 @@ const share: ModuleDefinition = {
     help: "a draft can be previewed through a private `/share/:token` link before it is published.",
     features: ["share links — private `/share/:token` preview links for drafts, issued through the share-token api."],
   },
-  defaultEnabled: true,
 };
 
 export default share;

@@ -1,37 +1,31 @@
 # arkivel
 
-Arkivel is a small, self-hosted knowledge base for writing, linking, searching, and exporting documentation. It uses Next.js, PostgreSQL, Prisma, and Tiptap.
+Arkivel is a self-hosted app for writing, linking and finding information. The **core** gives every instance pages, search, history, accounts and permissions. **Modules** add capabilities such as uploads, structured collections or media discovery. A **preset** chooses the starting interface, the default modules and the collections an admin can create.
 
-Choose a site mode for your instance:
+## choose a preset
 
-| interface | mode | purpose |
+Set `ARKIVEL_PRESET` when building and running the app. A plain wiki is ready immediately. For the other presets, open **Admin → Setup** (`/admin/setup`), review the changes and choose **Finish setup**. Examples are opt-in.
+
+| `ARKIVEL_PRESET` | Home page | What setup creates |
 | --- | --- | --- |
-| wiki | `ARKIVEL_SITE_MODE=wiki` | a knowledge base |
-| docs | `ARKIVEL_SITE_MODE=docs` | versioned documentation using articles and collections |
-| media | `ARKIVEL_SITE_MODE=media` | a personal film and series library on the same backend |
+| `wiki` (default) | Knowledge base | Nothing |
+| `docs` | Versioned documentation | A reading index for published articles |
+| `media` | Film and series library | A watchlist and linked episodes |
+| `notes-and-tasks` | Knowledge base | Tasks and a reading list |
+| `course-workspace` | Knowledge base | Courses and linked coursework |
+| `team-knowledge-base` | Knowledge base | An empty task board |
 
-Each deployment keeps its own domains, environment variables, database, and storage.
+You can combine them. For example, on a wiki, add **Media library** in Setup and then **Course workspace**. You keep wiki search and every enabled module, gain discovery at `/discover` and can track both shows and coursework. Changing the deployment preset alone never writes data.
 
-Media mode is the same backend serving a film and series library. Set `NEXT_PUBLIC_ARKIVEL_NAME="My library"`, `ARKIVEL_SITE_MODE=media`, and `ARKIVEL_MODULES=collections,media,assets,export,import`, then apply the `watchlist` kit from `/admin/kits`. Optional keys: `TMDB_API_KEY` for the full catalogue, `OMDB_API_KEY` for IMDb and Rotten Tomatoes ratings, `ANTHROPIC_API_KEY` for Claude-assisted mood picks. Without keys the library searches a bundled starter catalogue and matches moods locally.
+Open **Modules** in Setup to change the selection. A saved selection takes precedence over `ARKIVEL_MODULES` and the preset defaults. **Reset to defaults** clears that selection and leaves collections intact. See [modules and presets](docs/modules-and-collections.md).
 
-Builds produce a standalone server; containers run the pinned Prisma migrations before starting it.
+The media library works without keys using the bundled catalogue and local mood matching. Optional keys enable TMDB discovery, OMDb ratings and Claude-assisted mood picks. See [.env.example](.env.example).
 
-All skins fill the browser viewport. Wiki deployments default to the lowercase `folio` skin. Set `NEXT_PUBLIC_ARKIVEL_SKIN=wiki` to make the classic wiki skin the site default; `editorial` adds warm paper tones and serif reading typography; `compact` adds a denser workspace with a narrow sidebar. Readers can override the default from the appearance section in settings. Press `⌘K` / `Ctrl+K` anywhere for the command palette.
+Wiki and docs use the `folio` skin by default. Set `NEXT_PUBLIC_ARKIVEL_SKIN` to `wiki`, `editorial` or `compact` to change it. Readers can choose their own skin in settings. Press `⌘K` / `Ctrl+K` for the command palette.
 
 ## api
 
-Every route under `/api` is the interface's own surface and accepts a personal access token: create one under `/settings/tokens`, then send `Authorization: Bearer ark_…` to act as that user with their role. The generated reference at `/api-docs` lists the frozen public v1 read endpoints and the full route inventory. Set `ARKIVEL_API_CORS_ORIGINS` to let browser apps on other origins call the api with a token.
-
-## core
-
-- articles with rich text, wiki links, backlinks, and a local graph
-- categories, tags, keyword search, and recent changes
-- revision history, diff, blame, restore, redirects, and draft share links
-- Markdown, JSON, ZIP, Notion, and Obsidian import/export paths
-- asset uploads to local disk or a private S3-compatible bucket
-- local credentials, optional OAuth, sessions, roles, and audit logs
-- health endpoints
-- a versioned `/api/v1` contract with generated OpenAPI
+Personal access tokens inherit the owner's role. Create one at `/settings/tokens` and send `Authorization: Bearer ark_…`. The `api` module adds the [public v1 read endpoints](docs/api.md) and the generated reference at `/api-docs`. Set `ARKIVEL_API_CORS_ORIGINS` to allow token requests from other browser origins.
 
 ## local setup
 
@@ -49,8 +43,6 @@ npm run dev
 
 `npm run db:deploy` applies the migrations under `prisma/migrations` (a fresh database gets the full schema; an existing one gets only what is pending). Never `prisma db push` against an existing database — change `prisma/schema.prisma`, generate a migration with `npm run db:migrate` against a branch database, review the SQL, and ship it with the code.
 
-Pick which modules a deployment runs with `ARKIVEL_MODULES` (for example `graph,collections,api`) or from `/admin/modules`; see `docs/modules-and-collections.md`.
-
 To populate a fresh local database with a realistic demo dataset (categories, tags, cross-linked articles, and semantic relations), run `npm run seed:demo`. The seed is idempotent — it upserts by slug and name, so re-running it is safe.
 
 The application opens at `http://localhost:3000`.
@@ -62,13 +54,13 @@ Create the first administrator using [owner setup](docs/authentication.md). Regi
 ```dotenv
 DATABASE_URL=postgresql://user:password@host:5432/database
 NEXT_PUBLIC_BASE_URL=https://wiki.example.com
-ARKIVEL_SITE_MODE=wiki
+ARKIVEL_PRESET=wiki
 ARKIVEL_REGISTRATION=closed
 ```
 
 Optional variables include OAuth credentials, S3 storage, and public brand assets. See [.env.example](.env.example).
 
-Set `ARKIVEL_SITE_MODE` and every `NEXT_PUBLIC_*` value before building. Public URLs, branding, the default skin, and generated metadata must use the same values at build time and runtime. Rebuild after changing them. Database credentials, module selection, storage settings, and OAuth secrets remain runtime settings. GitHub OAuth uses `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`; outside Compose, set `NEXTAUTH_URL` to the public origin when enabling OAuth.
+Set `ARKIVEL_PRESET` and every `NEXT_PUBLIC_*` value before building. Public URLs, branding, the default skin, and generated metadata must use the same values at build time and runtime. Rebuild after changing them. Database credentials, module selection, storage settings, and OAuth secrets remain runtime settings. GitHub OAuth uses `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`; outside Compose, set `NEXTAUTH_URL` to the public origin when enabling OAuth.
 
 ## deploy
 
@@ -98,7 +90,7 @@ npm run seed:demo
 - [deploying](deploy/README.md)
 - [owner setup and authentication](docs/authentication.md)
 - [private instances, storage, and backups](docs/private-self-hosting.md)
-- [documentation mode](docs/documentation-mode.md)
+- [documentation preset](docs/documentation-mode.md)
 - [api v1](docs/api.md)
 - [maintainer guide](docs/maintainer-guide.md)
 - [architecture](docs/architecture.md)

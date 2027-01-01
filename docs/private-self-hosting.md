@@ -2,7 +2,7 @@
 
 ## private access
 
-Set `ARKIVEL_ACCESS=private` in the runtime environment and restart. The default is `public`; unrecognized values fail closed. The setting is independent of the site mode and skin.
+Set `ARKIVEL_ACCESS=private` in the runtime environment and restart. The default is `public`; unrecognized values fail closed. The setting is independent of the deployment preset and skin.
 
 In private mode every page, API route, search, feed, share link, image optimization, and file route requires a signed-in viewer, editor, or administrator. Login, registration (per policy), configured OAuth callbacks, static assets, robots, and a minimal health endpoint stay reachable. Private responses are not publicly cacheable and robots disallows indexing. A revoked, expired, or deleted session loses access immediately, and a database failure returns an error rather than opening access.
 
@@ -56,4 +56,4 @@ The check verifies every hash first, refuses the source database or any database
 
 Each release publishes `ghcr.io/mohammed-alsalhi/arkivel:vX.Y.Z`, an immutable commit tag, and a portable `arkivel-vX.Y.Z-linux-amd64.tar.gz` with its SHA-256 checksum (`sha256sum -c`, then `docker load -i`). The workflow checks that the tag matches `package.json`, is on `main`, runs as a non-root user, can write uploads, and has the Prisma and `pg_dump` tooling.
 
-The published image is built with the default public branding and wiki mode. Build from `deploy/docker/Dockerfile` with its build arguments for other public values, because Next.js compiles them into the bundle. Database, access policy, OAuth, and storage stay runtime settings.
+The published image is built with the default public branding and wiki preset. Build from `deploy/docker/Dockerfile` with its build arguments for other public values, because Next.js compiles them into the bundle. Database, access policy, OAuth, and storage stay runtime settings.

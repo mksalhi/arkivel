@@ -23,7 +23,7 @@ export default async function DocumentationHome({ version }: { version?: string 
       {pages.length === 0 ? <section className="docs-empty">
         <h2>A home for your documentation.</h2>
         <p>No documentation has been published yet.</p>
-        {admin && <><p>Apply the documentation starter kit, then link published articles in its collection. Set a version, section, reading order, and a matching topic key across versions.</p><LinkButton href="/admin/kits">Set up documentation</LinkButton></>}
+        {admin && <><p>Create the documentation collection in setup, then link published articles. Set a version, section, reading order, and a matching topic key across versions.</p><LinkButton href="/admin/setup">Set up documentation</LinkButton></>}
       </section> : <div className="docs-section-grid">{sections.map((section, i) => <section className="docs-section" key={section}>
         <div className="docs-section-number">{String(i + 1).padStart(2, "0")}</div>
         <h2>{section}</h2>

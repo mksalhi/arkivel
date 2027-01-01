@@ -13,7 +13,9 @@ test.describe("seeded article paths", () => {
     expect(response?.status()).toBeLessThan(400);
     await expect(page.getByRole("heading", { level: 1, name: "architecture decisions" })).toBeVisible();
     await expect(page.getByRole("main").locator("#article-content")).toContainText("adr-001");
-    await expect(page.getByRole("tab", { name: "graph" })).toBeVisible();
+    const graph = page.getByRole("tab", { name: "graph" });
+    if (process.env.ARKIVEL_PRESET === "docs") await expect(graph).toHaveCount(0);
+    else await expect(graph).toBeVisible();
   });
 
   test("opens the seeded article history", async ({ page }) => {
