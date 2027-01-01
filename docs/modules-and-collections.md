@@ -47,7 +47,9 @@ Property types (`src/modules/collections/properties.ts`): `title` (exactly one, 
 
 View config: `{ filters: Filter[], sorts: Sort[], groupBy?: propertyId, visible: propertyId[] }`. Table is the first view kind; board (grouped by a select), list, and calendar (by a date) follow.
 
-Routes: `/collections` (index), `/collections/[slug]` (default view), `/collections/[slug]/[view]`, `/collections/[slug]/items/[id]` (item page: the linked article when there is one, otherwise the property form). API under `/api/collections/**` mirrors it. Collections appear in the sidebar under their space (or a "collections" section when unspaced), in the palette, and in search.
+`/collections` lists the collections. Open `/collections/[slug]` for the default view, `/collections/[slug]/[view]` for a saved view or `/collections/[slug]/items/[id]` for the linked article or property form. The API follows the same paths under `/api/collections/`.
+
+Find collections in the palette or search. Folio lists them in Browse or Chapters and adds a Collections tab on desktop. The other skins list them in the sidebar under their space or in the collections section.
 
 The table view uses the shared `DataTable` with 44px edit targets, compact property columns, a pinned header, and a pinned title column on desktop. It scrolls horizontally on narrow screens. Folio and Wiki use the same structure and editing behavior with their own surface tokens.
 

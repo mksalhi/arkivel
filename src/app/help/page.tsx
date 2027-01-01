@@ -23,15 +23,13 @@ export const metadata: Metadata = {
 export default async function HelpPage() {
   const enabled = new Set(await getEnabledModules());
   const has = (id: (typeof MODULES)[number]["id"]) => enabled.has(id);
-  // The "find" list composes from the registry: every enabled module with help copy adds a step.
-  const moduleHelp = MODULES.filter((module) => enabled.has(module.id) && module.docs.help);
 
   return (
     <Page trail={[TRAIL_ROOTS.reference, { label: "help" }]}>
       <PageHeader
         kicker="reference"
         title="help"
-        description="the shortest path through the retained arkivel wiki."
+        description="Find a page, edit it or look up an earlier version."
         actions={
           <>
             <LinkButton href="/features">features</LinkButton>
@@ -44,23 +42,24 @@ export default async function HelpPage() {
         <SectionPanel title="browse and search" bodyClassName="space-y-3">
           <ol className="list-decimal space-y-2 pl-5">
             <li>
-              open <Link href="/">home</Link> for recently updated pages or{" "}
+              Open <Link href="/">home</Link> for recently updated pages or{" "}
               <Link href="/articles">all pages</Link> for the complete index.
             </li>
             <li>
-              press <InlineCode>⌘K</InlineCode> (<InlineCode>ctrl K</InlineCode> on windows and linux) or
-              click the search field in the left rail to open the command palette: find pages, jump to
-              any section, or toggle the theme and skin. the full <Link href="/search">search page</Link>{" "}
-              accepts the same query and shows matching pages.
+              Open the command palette with <InlineCode>⌘K</InlineCode> or <InlineCode>Ctrl+K</InlineCode>.
+              Find pages, jump to a section or change the theme and skin. Use the{" "}
+              <Link href="/search">search page</Link> for the full results.
             </li>
             <li>
-              browse the category tree from <Link href="/categories">categories</Link> or browse labels
-              from <Link href="/tags">tags</Link>.
+              Browse <Link href="/categories">spaces</Link> by topic or follow <Link href="/tags">tags</Link> across spaces.
             </li>
-            {moduleHelp.map((module) => (
-              <li key={module.id}>
-                <DocsText text={module.docs.help as string} />
-              </li>
+            <li>
+              In Folio, press <InlineCode>⌘B</InlineCode> or <InlineCode>Ctrl+B</InlineCode> outside the editor
+              to open navigation. On a page, choose Contents to jump to a heading or Focus to hide navigation.
+              Press Escape to leave Focus.
+            </li>
+            {MODULES.map(({ id, docs }) => has(id) && docs.help && (
+              <li key={id}><DocsText text={docs.help} /></li>
             ))}
           </ol>
         </SectionPanel>
@@ -71,15 +70,16 @@ export default async function HelpPage() {
               <Link href="/login">log in</Link> with an administrator account when authentication is enabled.
             </li>
             <li>
-              open <Link href="/articles/new">new page</Link>, add a title, and write. in folio the page is the editor:
-              type <InlineCode>/</InlineCode> on an empty line for blocks and select text to format; the wiki
-              skin shows a framed form with a toolbar. <InlineCode>⌘S</InlineCode> saves.
+              open <Link href="/articles/new">new page</Link>, add a title and write. In Folio,
+              type <InlineCode>/</InlineCode> on an empty line for blocks or select text to format it.
+              Choose Page details to set the space and tags. Press <InlineCode>⌘S</InlineCode> or{" "}
+              <InlineCode>Ctrl+S</InlineCode> to save.
             </li>
             <li>
               use headings, lists, links, wiki links, tables and code blocks.{has("assets") && " upload images from the editor."}
             </li>
             <li>
-              choose one category, any useful tags, and a draft, review, or published status, then save.
+              choose one space, any useful tags, and a draft, review, or published status, then save.
             </li>
           </ol>
           <Notice>

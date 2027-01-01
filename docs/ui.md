@@ -1,6 +1,6 @@
 # Arkivel UI SDK
 
-Run `npm run dev` and open [the component library](http://localhost:3000/ui) with the wiki or docs preset. Try an empty title, switch the preview state, then filter the table. The examples use the same components as the app. Only the development server shows the gallery.
+Run `npm run dev` and open [the component library](http://localhost:3000/ui) with the wiki or docs preset. Switch skins, open a sheet, try an empty title and filter the table. The examples use the same components as the app. Only the development server shows the gallery.
 
 Import from [`@/components/ui`](../src/components/ui/index.tsx). The SDK lives in this repository. A module decides which records and actions a reader can see. The skin controls how those elements look.
 
@@ -24,27 +24,44 @@ export default function ReadingList() {
 }
 ```
 
-`Page` uses the last trail item as the current location and links back to its parent in the footer. Use `chromeActions` for persistent actions and `PageHeader.actions` for actions that scroll with the heading. Pass a contextual panel as `aside` to keep the footer under the document. The [reader](../src/app/articles/%5Bslug%5D/page.tsx) shows this arrangement.
+`Page` uses the last trail item as the current location and links back to its parent in the footer. Use `chromeActions` for persistent actions and `PageHeader.actions` for actions that scroll with the heading. Pass a contextual panel as `aside` to keep the footer under the document. The [reader](../src/components/ArticleReader.tsx) places the same page context in a panel or an on-demand sheet.
 
-![Folio reader with workspace navigation, a centered article and its outline](folio-reader.jpg)
+![Folio reader with a Learning cover, page actions and the Zettelkasten Method article](folio-reader.jpg)
 
 ## Choose a component
 
 | Need | Components | Example |
 | --- | --- | --- |
 | Group content | `Page`, `PageHeader`, `Section`, `SectionPanel` | [help](../src/app/help/page.tsx) |
-| List records with links or actions | `IndexList`, `IndexRow` | [home](../src/components/WikiHome.tsx) |
+| List records with links or actions | `IndexList`, `IndexRow` | [library](../src/components/Library.tsx) |
 | Submit, navigate or open a menu | `Button`, `LinkButton`, `IconButton`, `Dropdown`, `DropdownItem`, `DropdownLink` | [account menu](../src/components/layout/UserMenu.tsx) |
 | Collect input | `Field`, `Input`, `Textarea`, `Select`, `ToggleSwitch`, `FilterGroup` | [live controls](../src/app/ui/Examples.tsx) |
+| Choose a reader skin | `SkinPicker`, `SkinChoices` | [appearance settings](../src/app/settings/page.tsx) |
+| Display a space | `BookCover` | [space directory](../src/components/SpaceDirectory.tsx) |
+| Open a dialog or mobile sheet | `Sheet` | [navigation](../src/components/layout/Navigation.tsx) |
 | Show progress or explain a result | `LoadingState`, `EmptyState`, `Notice`, `Chip` | [settings](../src/app/settings/tokens/page.tsx) |
 | Compare values | `DataTable`, `StatGrid`, `StatCard` | [wiki health](../src/app/health/page.tsx) |
 | Browse previews | `CardGrid`, `Card`, `CardLink` | [assets](../src/app/assets/AssetLibrary.tsx) |
 | Write reference material | `FeatureItem`, `InlineCode`, `CodeBlock` | [features](../src/app/features/page.tsx) |
 
-Use `href` for the row title and put independent links or buttons in `meta`. Use `type="submit"` for save buttons. Buttons default to `type="button"`. Pair `Field.htmlFor` with a control ID. For a field named `title`, set `aria-describedby="title-error"` while the error is visible. Give each icon button a spoken `label`.
+Use `href` for the row title and put independent links or buttons in `meta`. Folio extends the title link across the row and keeps secondary actions separately reachable by keyboard. Use `type="submit"` for save buttons. Buttons default to `type="button"`. Pair `Field.htmlFor` with a control ID. For a field named `title`, set `aria-describedby="title-error"` while the error is visible. Give each icon button a spoken `label`.
 
-## Check the skin
+Use the space slug for `BookCover` so the same illustration follows a space from the shelf to the reader. A custom cover image takes precedence. Put the name and published count on the enclosing link for screen readers.
 
-Folio uses a warm surface, a narrow accent for the active location and a 45rem reading column. The editor uses the same measure. Press ⌘K or Ctrl+K to change skins and ⌘B or Ctrl+B to collapse the desktop sidebar. Inside the editor, the second shortcut applies bold.
+Mount `Sheet` when open. Pass its visible `title`, an accessible `label` and a `close` callback. Escape and the backdrop dismiss it. Keyboard focus stays inside until close, then returns to the trigger.
 
-Keep shared layout rules in [primitives.css](../src/styles/primitives.css) and colors in [tokens.css](../src/styles/tokens.css). The [Folio styles](../src/styles/folio.css) apply to wiki and docs. Media owns its presentation. Check the narrow layout, keyboard focus and both themes before adding a component to a new surface.
+## Reader skins
+
+The navigation picker and command palette (⌘K or Ctrl+K) change the skin for this browser. Choose a preview in Settings and save to set your account default. The site default follows `NEXT_PUBLIC_ARKIVEL_SKIN`. Media has its own design.
+
+- Folio puts navigation at the top on desktop. At 900px and below, Library or Guide, Spaces, Search and Browse or Chapters become bottom tabs. Browse includes collections and permitted module links. Chapters adds the version selector and document tree.
+- On the wiki home page, Folio shows up to six spaces with published pages. A cover opens its space. Switch recent pages between grid and list views. The space link on a preview leads to the space, and the rest opens the page.
+- Wiki, Editorial and Compact keep the sidebar. All four skins share the editor, page history and outline. When enabled, the graph shows up to six nearby pages with numbered links.
+
+## Reading and writing in Folio
+
+Choose **Contents** for headings, backlinks and the graph. **Focus** hides the navigation and page actions. Use the exit button or Escape to return. Outside text fields, ⌘B or Ctrl+B opens Browse or Chapters.
+
+The reader and editor share a 43rem text column. Use **Page details** to change the space, tags and other metadata. Type `/` at the start of a line for blocks, select text to format it or press ⌘B or Ctrl+B for bold. Save with ⌘S or Ctrl+S. Switching skins preserves unsaved text and undo history.
+
+Keep reusable controls in [primitives.css](../src/styles/primitives.css) and shared colors in [tokens.css](../src/styles/tokens.css). Folio has separate styles for [navigation](../src/styles/folio/navigation.css), the [library](../src/styles/folio/library.css) and the [reader and editor](../src/styles/folio/document.css). Its [base styles](../src/styles/folio/index.css) apply to the wiki and docs shells. Check narrow layouts, keyboard focus and both themes.

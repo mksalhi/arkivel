@@ -45,12 +45,11 @@ export default async function FeaturesPage() {
         <SectionPanel title="write" bodyClassName="text-[13px]">
           <ul className="list-disc space-y-2 pl-5">
             <FeatureItem title="in-place editor">
-              in folio the page is the editor: a big title, a property list, and a bare body with a{" "}
-              <InlineCode>/</InlineCode> block menu and a selection toolbar for headings, lists, links,
-              wiki links, tables and code blocks. the wiki skin keeps a framed form with a toolbar.
+              In Folio, change status or open Page details below the title. Type <InlineCode>/</InlineCode>{" "}
+              to insert a block or select text to format it. Wiki keeps the formatting toolbar visible.
             </FeatureItem>
             <FeatureItem title="page reader">
-              read with navigation on the left and the page outline and backlinks on the right.
+              In Folio, open Contents for the outline and backlinks. Choose Focus to hide navigation while reading.
             </FeatureItem>
           </ul>
         </SectionPanel>
@@ -65,8 +64,8 @@ export default async function FeaturesPage() {
               choose <em>folio</em>, <em>wiki</em>, the serif <em>editorial</em> skin, or the dense <em>compact</em> workspace in{" "}
               <Link href="/settings">settings</Link>, in light or dark mode.
             </FeatureItem>
-            <FeatureItem title="categories and tags">
-              organize pages in hierarchical <Link href="/categories">categories</Link> and browse
+            <FeatureItem title="spaces and tags">
+              organize pages in nested <Link href="/categories">spaces</Link> and browse
               reusable <Link href="/tags">tags</Link>.
             </FeatureItem>
             {moduleFeatures.map((feature) => (
