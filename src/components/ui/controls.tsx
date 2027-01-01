@@ -1,5 +1,7 @@
 import Link, { type LinkProps } from "next/link";
 import clsx from "clsx";
+import type { WikiSkin } from "@/lib/config";
+import { SKINS, SKIN_LABELS } from "@/lib/skin";
 import {
   type AnchorHTMLAttributes,
   type HTMLAttributes,
@@ -163,4 +165,34 @@ type DropdownLinkProps = LinkProps &
 
 export function DropdownLink({ className, ...props }: DropdownLinkProps) {
   return <Link className={clsx("ui-dropdown-item", className)} {...props} />;
+}
+
+export function SkinChoices({ value, siteDefault, onChange }: {
+  siteDefault?: WikiSkin;
+  value: WikiSkin | "";
+  onChange: (skin: WikiSkin | "") => void;
+}) {
+  return (
+    <fieldset className="skin-options">
+      <legend className="ui-sr-only">reader skin</legend>
+      {siteDefault && (
+        <label className="skin-option skin-default">
+          <input type="radio" name="skin" value="" checked={!value} onChange={() => onChange("")} />
+          site default ({siteDefault})
+        </label>
+      )}
+      {SKINS.map(skin => (
+        <label key={skin} className="skin-option">
+          <span className="skin-preview" data-preview={skin} aria-hidden>
+            <span>Field notes</span>
+          </span>
+          <input type="radio" name="skin" value={skin} checked={value === skin} onChange={() => onChange(skin)} />
+          <span>
+            <strong>{SKIN_LABELS[skin].name}</strong>
+            <span className="block text-muted">{SKIN_LABELS[skin].description}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
 }

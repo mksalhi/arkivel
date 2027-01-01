@@ -2,10 +2,13 @@ import Link, { type LinkProps } from "next/link";
 import clsx from "clsx";
 import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
 
+export { default as BookCover, jacketFor } from "./BookCover";
+export { default as Sheet } from "./Sheet";
+export { default as SkinPicker } from "./SkinPicker";
 export { Page, PageHeader, Section, SectionPanel } from "./page";
 export {
   Button, Dropdown, DropdownItem, DropdownLink, Field, FilterGroup, IconButton, Input, LinkButton,
-  Select, Textarea, ToggleSwitch,
+  Select, SkinChoices, Textarea, ToggleSwitch,
 } from "./controls";
 
 export function IndexList({

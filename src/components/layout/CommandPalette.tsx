@@ -2,12 +2,12 @@
 
 import { CornerDownLeft, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useAdmin, useLoggedIn } from "@/components/AdminContext";
-import { useSkin } from "@/components/SkinContext";
+import { useChangeSkin, useSkin } from "@/components/SkinContext";
 import { SearchIcon } from "@/components/icons";
-import { applySkin, SKINS } from "@/lib/skin";
+import { SKINS } from "@/lib/skin";
 import { toggleTheme } from "@/lib/theme";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { useScrollLock } from "@/lib/useScrollLock";
@@ -19,6 +19,14 @@ export const OPEN_PALETTE_EVENT = "arkivel:open-palette";
 /** Ask the mounted palette to open (from any element, without prop drilling). */
 export function openCommandPalette() {
   window.dispatchEvent(new CustomEvent(OPEN_PALETTE_EVENT));
+}
+
+const subscribeToNothing = () => () => {};
+const isApplePlatform = () => /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+
+export function SearchShortcut() {
+  const isMac = useSyncExternalStore(subscribeToNothing, isApplePlatform, () => null);
+  return isMac === null ? null : <kbd aria-hidden>{isMac ? "⌘ K" : "Ctrl K"}</kbd>;
 }
 
 type SearchResult = {
@@ -69,6 +77,7 @@ export default function CommandPalette() {
   const [searching, setSearching] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const skin = useSkin();
+  const changeSkin = useChangeSkin();
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -189,7 +198,7 @@ export default function CommandPalette() {
         id: `action:skin-${option}`,
         label: `use ${option} skin`,
         keywords: ["skin", "layout", "appearance", "theme", option],
-        run: () => { applySkin(option); router.refresh(); },
+        run: () => changeSkin(option),
       })),
       {
         id: "action:copy-link",
@@ -206,7 +215,7 @@ export default function CommandPalette() {
     }
 
     return list;
-  }, [goTo, results, router, skin, trimmedQuery]);
+  }, [changeSkin, goTo, results, router, skin, trimmedQuery]);
 
   const highlighted = items.length === 0 ? -1 : Math.min(activeIndex, items.length - 1);
 

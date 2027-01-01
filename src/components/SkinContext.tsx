@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 import type { WikiSkin } from "@/lib/config";
-import { currentSkin } from "@/lib/skin";
+import { applySkin, currentSkin } from "@/lib/skin";
 
 const SkinContext = createContext<WikiSkin>("folio");
 
@@ -24,4 +25,12 @@ export function useSkin(): WikiSkin {
   const initial = useContext(SkinContext);
   const getServerSnapshot = useCallback(() => initial, [initial]);
   return useSyncExternalStore(subscribe, currentSkin, getServerSnapshot);
+}
+
+export function useChangeSkin() {
+  const router = useRouter();
+  return useCallback((skin: WikiSkin | "") => {
+    applySkin(skin);
+    router.refresh();
+  }, [router]);
 }

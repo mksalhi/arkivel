@@ -5,7 +5,7 @@ import {
   Page, PageHeader, Section,
 } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
-import Examples, { TableExample } from "./Examples";
+import Examples, { CoverExample, SkinExample, TableExample } from "./Examples";
 
 const colors = [
   "surface", "surface-hover", "border", "muted", "foreground", "accent",
@@ -19,8 +19,10 @@ export default function ComponentLibrary() {
     <Page trail={[TRAIL_ROOTS.library, { label: "components" }]}>
       <PageHeader
         title="component library"
-        description={<>Import the UI from <InlineCode>@/components/ui</InlineCode>. Use the command palette to change skins.</>}
+        description={<>Import the UI from <InlineCode>@/components/ui</InlineCode>. Choose a skin to try these components in it.</>}
       />
+      <Section title="reader skins"><SkinExample /></Section>
+      <CoverExample />
       <Section title="color roles">
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-3">
           {colors.map((role) => (
