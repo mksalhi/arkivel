@@ -56,7 +56,9 @@ export const authOptions: AuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      const user = typeof token.arkivelSessionToken === "string" ? await resolveSession(token.arkivelSessionToken) : null;
+      const user = typeof token.arkivelSessionToken === "string"
+        ? (await resolveSession(token.arkivelSessionToken))?.user
+        : null;
       session.user = user ? { ...user, name: user.displayName || user.username } : undefined;
       return session;
     },

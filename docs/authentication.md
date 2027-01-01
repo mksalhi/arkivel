@@ -44,4 +44,6 @@ An external identity is keyed by provider and provider account ID. A matching em
 
 A successful OAuth login creates an ordinary Arkivel session. Role changes apply immediately, deleting a session from settings revokes it, logout clears both local and OAuth sessions, and OAuth sessions expire after 30 days.
 
+Settings → Sessions marks the browser making the request as current. Revoking other sessions keeps this browser signed in, even if a different device signed in more recently.
+
 Administrator access always needs an authenticated admin session or token. There is no development bypass.

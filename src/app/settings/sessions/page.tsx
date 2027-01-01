@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, EmptyState, LoadingState, Page, PageHeader } from "@/components/ui";
+import { Button, Chip, EmptyState, IndexList, IndexRow, LoadingState, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 const TRAIL = [TRAIL_ROOTS.settings, { label: "sessions" }];
 
 type SessionInfo = {
   id: string;
+  current: boolean;
   createdAt: string;
   expiresAt: string;
   userAgent: string | null;
@@ -25,96 +26,85 @@ function parseUA(ua: string | null): string {
 }
 
 export default function SessionsPage() {
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [revoking, setRevoking] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
+  const [error, setError] = useState("");
+  const [revoking, setRevoking] = useState(false);
 
-  async function load() {
-    const res = await fetch("/api/sessions");
-    if (res.ok) setSessions(await res.json());
-    setLoading(false);
-  }
+  useEffect(() => {
+    fetch("/api/sessions")
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then(setSessions)
+      .catch(() => setError("could not load sessions. check your connection and try again."));
+  }, []);
 
-  useEffect(() => { load(); }, []);
-
-  async function revoke(id: string) {
-    setRevoking(id);
-    await fetch(`/api/sessions/${id}`, { method: "DELETE" });
-    setSessions((s) => s.filter((x) => x.id !== id));
-    setRevoking(null);
-  }
-
-  async function revokeAll() {
-    if (!confirm("revoke all other sessions? you will need to log in again on those devices.")) return;
-    // Revoke all except first (most recent = current session)
-    const others = sessions.slice(1);
-    for (const s of others) {
-      await fetch(`/api/sessions/${s.id}`, { method: "DELETE" });
+  async function revoke(devices: SessionInfo[]) {
+    setError("");
+    setRevoking(true);
+    try {
+      for (const { id } of devices) {
+        const response = await fetch(`/api/sessions/${id}`, { method: "DELETE" });
+        if (!response.ok && response.status !== 404) throw new Error();
+        setSessions((items) => items && items.filter((item) => item.id !== id));
+      }
+    } catch {
+      setError("could not revoke the session. try again.");
+    } finally {
+      setRevoking(false);
     }
-    setSessions((s) => s.slice(0, 1));
-  }
-
-  const header = (
-    <PageHeader
-      title="sessions"
-      description="devices currently logged in to your account. revoke any you don't recognise."
-    />
-  );
-
-  if (loading) {
-    return (
-      <Page width="narrow" trail={TRAIL}>
-        {header}
-        <LoadingState />
-      </Page>
-    );
   }
 
   return (
     <Page width="narrow" trail={TRAIL}>
-      {header}
-
-      {sessions.length === 0 ? (
+      <PageHeader title="sessions" description="review devices signed in to your account. revoke any you don’t recognize." />
+      {error && <p className="ui-field-error" role="alert">{error}</p>}
+      {!sessions ? (
+        !error && <LoadingState />
+      ) : sessions.length === 0 ? (
         <EmptyState
           title="no active sessions"
           description="devices that log in to your account will be listed here."
         />
       ) : (
-        <div className="space-y-2">
-          {sessions.map((s, i) => (
-            <div key={s.id} className="border border-border rounded px-4 py-3 bg-surface flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-[13px] font-medium text-foreground">{parseUA(s.userAgent)}</span>
-                  {i === 0 && (
-                    <span className="text-[10px] bg-accent/15 text-accent px-1.5 py-0.5 rounded">current</span>
-                  )}
-                </div>
-                <div className="text-[11px] text-muted">
-                  {s.ipAddress && <span className="mr-3">ip: {s.ipAddress}</span>}
-                  <span>signed in {new Date(s.createdAt).toLocaleDateString()}</span>
-                  <span className="mx-1.5">·</span>
-                  <span>expires {new Date(s.expiresAt).toLocaleDateString()}</span>
-                </div>
-              </div>
-              {i !== 0 && (
+        <IndexList aria-label="active sessions">
+          {sessions.map((session) => (
+            <IndexRow
+              key={session.id}
+              title={parseUA(session.userAgent)}
+              detail={
+                <>
+                  {session.ipAddress && `${session.ipAddress} · `}
+                  signed in {new Date(session.createdAt).toLocaleDateString()} · expires {new Date(session.expiresAt).toLocaleDateString()}
+                </>
+              }
+              meta={session.current ? <Chip>current</Chip> : (
                 <Button
-                  onClick={() => revoke(s.id)}
-                  disabled={revoking === s.id}
-                  className="flex-shrink-0"
+                  aria-label={`revoke ${parseUA(session.userAgent)} session`}
+                  onClick={() => revoke([session])}
+                  disabled={revoking}
                 >
-                  {revoking === s.id ? "revoking…" : "revoke"}
+                  revoke
                 </Button>
               )}
-            </div>
+            />
           ))}
-
-          {sessions.length > 1 && (
-            <Button variant="danger" onClick={revokeAll} className="mt-2">
-              revoke all other sessions
-            </Button>
-          )}
-        </div>
+        </IndexList>
+      )}
+      {sessions && sessions.length > 1 && sessions.some((session) => session.current) && (
+        <Button
+          variant="danger"
+          disabled={revoking}
+          className="justify-self-start"
+          onClick={() => {
+            if (confirm("revoke all other sessions? you will need to log in again on those devices.")) {
+              revoke(sessions.filter((session) => !session.current));
+            }
+          }}
+        >
+          revoke all other sessions
+        </Button>
       )}
     </Page>
   );

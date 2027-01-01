@@ -67,10 +67,12 @@ export async function revokeBrowserSessions() {
   if (tokens.length) await prisma.session.deleteMany({ where: { token: { in: tokens } } });
 }
 
-export async function resolveSession(token: string): Promise<SessionUser | null> {
+export async function resolveSession(token: string) {
   const session = await prisma.session.findUnique({
     where: { token },
-    include: {
+    select: {
+      id: true,
+      expiresAt: true,
       user: { select: { id: true, username: true, email: true, displayName: true, role: true } },
     },
   });
@@ -79,15 +81,16 @@ export async function resolveSession(token: string): Promise<SessionUser | null>
     await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
     return null;
   }
-  return session.user;
+  return session;
 }
 
-export async function getSession(request?: NextRequest): Promise<SessionUser | null> {
+export async function getSession(request?: NextRequest): Promise<(SessionUser & { sessionId?: string }) | null> {
   const cookieStore = request?.cookies ?? await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (token) return resolveSession(token);
-  const oauthToken = await getOAuthSessionToken(request);
-  if (oauthToken) return resolveSession(oauthToken);
+  const token = cookieStore.get(SESSION_COOKIE)?.value || await getOAuthSessionToken(request);
+  if (token) {
+    const session = await resolveSession(token);
+    return session && { ...session.user, sessionId: session.id };
+  }
   const raw = bearerToken((request?.headers ?? await headers()).get("authorization"));
   return raw ? resolveApiToken(raw) : null;
 }
