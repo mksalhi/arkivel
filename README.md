@@ -4,6 +4,8 @@ Arkivel is a self-hosted app for writing, linking and finding information. The *
 
 ## choose a preset
 
+[Explore the six read-only examples](https://arkivel.com/#examples) or [build an example locally](examples/README.md).
+
 Set `ARKIVEL_PRESET` when building and running the app. A plain wiki is ready immediately. For the other presets, open **Admin → Setup** (`/admin/setup`), review the changes and choose **Finish setup**. Examples are opt-in.
 
 | `ARKIVEL_PRESET` | Home page | What setup creates |
