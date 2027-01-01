@@ -63,7 +63,7 @@ html[data-skin="folio"] .reader-tools .ui-button:not(.ui-button-primary) {
   color: var(--color-muted);
 }
 .chapter-date span::before { content: "·"; margin-inline-end: 0.625rem; }
-.chapter-top { display: inline-block; margin-top: 3rem; font-weight: 600; }
+.chapter-top { margin: 2rem auto 0; color: var(--color-muted); }
 .folio-chapter .article-reader-details > summary { font-size: 1rem; min-height: var(--tap); }
 
 html[data-skin="folio"] :is(.folio-chapter .article-reader-content, .folio-manuscript .tiptap) {

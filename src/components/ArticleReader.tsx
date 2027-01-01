@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowUp, ChevronLeft, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSkin } from "@/components/SkinContext";
 import { BookCover, IconButton, Page } from "@/components/ui";
@@ -60,7 +60,7 @@ export default function ArticleReader({ id, title, trail, updatedAt, duration, s
           </div>
         </header>
         {children}
-        {folio && <a className="chapter-top" href="#top">Back to top ↑</a>}
+        {folio && <a className="chapter-top" href="#top" aria-label="Back to top" title="Back to top"><ArrowUp size={18} aria-hidden /></a>}
       </article>
     </Page>
   );

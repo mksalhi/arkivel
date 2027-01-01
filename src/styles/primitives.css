@@ -682,6 +682,8 @@ html:not([data-site-mode="media"]) *::-webkit-scrollbar {
   text-decoration: none;
 }
 
+.ui-page-footer-meta svg { display: none; }
+
 .ui-page-footer a:hover,
 .ui-page-footer a:focus-visible {
   color: var(--color-heading);
