@@ -64,6 +64,7 @@ function useSaveShortcut(formRef: RefObject<HTMLFormElement | null>) {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
+        if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
         formRef.current?.requestSubmit();
       }
     }

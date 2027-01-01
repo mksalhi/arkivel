@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ArticleEditorForm, { type ArticleEditorAutoSaveStatus } from "@/components/ArticleEditorForm";
 import { useAdmin } from "@/components/AdminContext";
+import { useToast } from "@/components/Toast";
 import type { TiptapEditorHandle } from "@/components/editor/TiptapEditor";
-import { Page } from "@/components/ui";
+import { SignInPage } from "@/components/SignInPage";
 import { TRAIL_ROOTS, type TrailItem } from "@/lib/trail";
 
 type CategoryItem = {
@@ -35,8 +36,12 @@ const NEW_PAGE_TRAIL: TrailItem[] = [
 ];
 
 export default function NewArticlePage() {
-  const isAdmin = useAdmin();
+  return useAdmin() ? <NewArticle /> : <SignInPage admin trail={NEW_PAGE_TRAIL} />;
+}
+
+function NewArticle() {
   const router = useRouter();
+  const { addToast } = useToast();
   const editorRef = useRef<TiptapEditorHandle>(null);
   const [title, setTitle] = useState("");
   const [initialContent, setInitialContent] = useState("");
@@ -158,18 +163,8 @@ export default function NewArticlePage() {
       router.push(`/articles/${article.slug}`);
     } catch (error) {
       setSaving(false);
-      window.alert(error instanceof Error ? error.message : "failed to create article");
+      addToast(error instanceof Error ? error.message : "failed to create article", "error");
     }
-  }
-
-  if (!isAdmin) {
-    return (
-      <Page trail={NEW_PAGE_TRAIL} footer={false}>
-        <div className="wiki-notice">
-          you must be <a href="/admin">logged in as admin</a> to create articles.
-        </div>
-      </Page>
-    );
   }
 
   return (

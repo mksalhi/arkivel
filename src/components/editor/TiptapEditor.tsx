@@ -1,6 +1,6 @@
 "use client";
 
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -8,8 +8,9 @@ import { TableKit } from "@tiptap/extension-table";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import clsx from "clsx";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
-import EditorBubbleMenu from "./EditorBubbleMenu";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Button, Field, Input, Sheet } from "@/components/ui";
+import EditorBubbleMenu, { BlockSelect } from "./EditorBubbleMenu";
 import { useModuleEnabled } from "@/modules/client";
 import ImageCaption from "./ImageCaptionExtension";
 import SlashMenu, { type SlashKeyHandler } from "./SlashMenu";
@@ -73,13 +74,57 @@ async function uploadImage(file: File): Promise<string | null> {
   return typeof data.url === "string" ? data.url : null;
 }
 
-function getBlockValue(editor: Editor): string {
-  if (editor.isActive("heading", { level: 1 })) return "h1";
-  if (editor.isActive("heading", { level: 2 })) return "h2";
-  if (editor.isActive("heading", { level: 3 })) return "h3";
-  if (editor.isActive("blockquote")) return "quote";
-  if (editor.isActive("codeBlock")) return "code";
-  return "paragraph";
+function LinkSheet({ editor, page, close }: { editor: Editor; page: boolean; close: () => void }) {
+  const { from, to } = editor.state.selection;
+  const selected = editor.state.doc.textBetween(from, to);
+  const href = editor.getAttributes("link").href;
+  const current = typeof href === "string" ? href : "";
+  const [value, setValue] = useState(page ? selected : current);
+  const title = page ? "Link to a page" : current ? "Edit link" : "Add link";
+
+  function apply(target: string) {
+    const chain = editor.chain();
+    if (page) {
+      chain.deleteRange({ from, to }).insertContent({
+        type: "wikiLink",
+        attrs: { title: target, label: selected && selected !== target ? selected : null },
+      }).run();
+    } else if (!target) {
+      chain.extendMarkRange("link").unsetLink().run();
+    } else if (from === to && !current) {
+      chain.insertContent({ type: "text", text: target, marks: [{ type: "link", attrs: { href: target } }] }).run();
+    } else {
+      chain.extendMarkRange("link").setLink({ href: target }).run();
+    }
+    editor.chain().setTextSelection(editor.state.selection.to).unsetMark("link").run();
+    close();
+  }
+
+  return (
+    <Sheet title={title} label={title} close={close}>
+      <form className="grid gap-5" onSubmit={event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (value.trim()) apply(value.trim());
+      }}>
+        <Field label={page ? "Page title" : "Link address"} htmlFor="editor-link">
+          <Input
+            id="editor-link"
+            inputMode={page ? "text" : "url"}
+            placeholder={page ? "Page title" : "https://"}
+            value={value}
+            onChange={event => setValue(event.target.value)}
+            autoFocus
+            required
+          />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="primary" disabled={!value.trim()}>{current && !page ? "Update link" : "Insert link"}</Button>
+          {!page && current && <Button onClick={() => apply("")}>Remove link</Button>}
+        </div>
+      </form>
+    </Sheet>
+  );
 }
 
 const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
@@ -188,48 +233,10 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
       },
     }), [editor]);
 
-    function setBlock(value: string) {
-      if (!editor) return;
-      if (value === "paragraph") editor.chain().focus().setParagraph().run();
-      if (value === "h1") editor.chain().focus().toggleHeading({ level: 1 }).run();
-      if (value === "h2") editor.chain().focus().toggleHeading({ level: 2 }).run();
-      if (value === "h3") editor.chain().focus().toggleHeading({ level: 3 }).run();
-      if (value === "quote") editor.chain().focus().toggleBlockquote().run();
-      if (value === "code") editor.chain().focus().toggleCodeBlock().run();
-    }
-
-    const editLink = useCallback(() => {
-      if (!editor) return;
-      const currentUrl = editor.getAttributes("link").href as string | undefined;
-      const url = window.prompt("url:", currentUrl ?? "https://");
-      if (url === null) return;
-      if (!url.trim()) {
-        editor.chain().focus().extendMarkRange("link").unsetLink().run();
-        return;
-      }
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
-    }, [editor]);
-
-    const insertWikiLink = useCallback(() => {
-      if (!editor) return;
-      const { from, to } = editor.state.selection;
-      const selectedText = editor.state.doc.textBetween(from, to);
-      const title = window.prompt("page title:", selectedText);
-      if (!title?.trim()) return;
-
-      editor
-        .chain()
-        .focus()
-        .deleteRange({ from, to })
-        .insertContent({
-          type: "wikiLink",
-          attrs: {
-            title: title.trim(),
-            label: selectedText && selectedText !== title.trim() ? selectedText : null,
-          },
-        })
-        .run();
-    }, [editor]);
+    const [link, setLink] = useState<"web" | "page" | null>(null);
+    const inTable = useEditorState({ editor, selector: ({ editor }) => editor?.isActive("table") });
+    const editLink = () => setLink("web");
+    const insertWikiLink = () => setLink("page");
 
     async function handleImageFile(event: React.ChangeEvent<HTMLInputElement>) {
       const file = event.target.files?.[0];
@@ -264,10 +271,10 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
           break;
         case "wikiLink":
           chain.run();
-          insertWikiLink();
+          setLink("page");
           break;
       }
-    }, [editor, insertWikiLink]);
+    }, [editor]);
 
     const isDocument = variant === "document";
 
@@ -285,20 +292,7 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
           role="toolbar"
           aria-label="editor toolbar"
         >
-          <select
-            value={editor ? getBlockValue(editor) : "paragraph"}
-            onChange={(event) => setBlock(event.target.value)}
-            disabled={!editor}
-            aria-label="block style"
-            className="ui-select w-auto"
-          >
-            <option value="paragraph">paragraph</option>
-            <option value="h1">heading 1</option>
-            <option value="h2">heading 2</option>
-            <option value="h3">heading 3</option>
-            <option value="quote">quote</option>
-            <option value="code">code block</option>
-          </select>
+          <BlockSelect editor={editor} />
 
           <ToolButton label="undo" onClick={() => editor?.chain().focus().undo().run()} disabled={!editor?.can().undo()} />
           <ToolButton label="redo" onClick={() => editor?.chain().focus().redo().run()} disabled={!editor?.can().redo()} />
@@ -319,7 +313,7 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
         </div>
         )}
 
-        {editor?.isActive("table") && (
+        {editor && inTable && (
           <div
             className={isDocument
               ? "editor-table-controls"
@@ -327,11 +321,11 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
             role="toolbar"
             aria-label="table controls"
           >
-            <ToolButton label="add row" onClick={() => editor.chain().focus().addRowAfter().run()} />
-            <ToolButton label="add column" onClick={() => editor.chain().focus().addColumnAfter().run()} />
-            <ToolButton label="delete row" onClick={() => editor.chain().focus().deleteRow().run()} />
-            <ToolButton label="delete column" onClick={() => editor.chain().focus().deleteColumn().run()} />
-            <ToolButton label="delete table" onClick={() => editor.chain().focus().deleteTable().run()} />
+            <Button onClick={() => editor.chain().focus().addRowAfter().run()}>add row</Button>
+            <Button onClick={() => editor.chain().focus().addColumnAfter().run()}>add column</Button>
+            <Button onClick={() => editor.chain().focus().deleteRow().run()}>delete row</Button>
+            <Button onClick={() => editor.chain().focus().deleteColumn().run()}>delete column</Button>
+            <Button onClick={() => editor.chain().focus().deleteTable().run()}>delete table</Button>
           </div>
         )}
 
@@ -339,6 +333,12 @@ const TiptapEditor = forwardRef<TiptapEditorHandle, Props>(
           <EditorContent editor={editor} />
         </div>
 
+        {editor && link && (
+          <LinkSheet editor={editor} page={link === "page"} close={() => {
+            setLink(null);
+            editor.view.focus();
+          }} />
+        )}
         <EditorBubbleMenu editor={editor} onLink={editLink} onWikiLink={insertWikiLink} />
         <SlashMenu uploads={uploads} editor={editor} containerRef={shellRef} keyHandlerRef={keyHandlerRef} onRun={runSlashCommand} />
 

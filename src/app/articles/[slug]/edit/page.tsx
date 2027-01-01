@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { notFound, useParams, useRouter } from "next/navigation";
 import ArticleEditorForm, { type ArticleEditorAutoSaveStatus } from "@/components/ArticleEditorForm";
 import { useAdmin } from "@/components/AdminContext";
+import { useToast } from "@/components/Toast";
+import type { TrailItem } from "@/lib/trail";
 import { useArticleTrail } from "@/components/ArticleTrailContext";
+import { SignInPage } from "@/components/SignInPage";
 import { LoadingState, Page } from "@/components/ui";
 import type { TiptapEditorHandle } from "@/components/editor/TiptapEditor";
 
@@ -41,10 +44,14 @@ type ArticleDraft = {
 };
 
 export default function EditArticlePage() {
-  const isAdmin = useAdmin();
-  const router = useRouter();
-  const params = useParams();
   const { trail } = useArticleTrail("edit");
+  return useAdmin() ? <EditArticle trail={trail} /> : <SignInPage admin trail={trail} />;
+}
+
+function EditArticle({ trail }: { trail: TrailItem[] }) {
+  const router = useRouter();
+  const { addToast } = useToast();
+  const params = useParams();
   const editorRef = useRef<TiptapEditorHandle>(null);
   const [article, setArticle] = useState<Article | null>(null);
   const [title, setTitle] = useState("");
@@ -196,7 +203,7 @@ export default function EditArticlePage() {
       router.push(`/articles/${updated.slug}`);
     } catch (error) {
       setSaving(false);
-      window.alert(error instanceof Error ? error.message : "failed to update article");
+      addToast(error instanceof Error ? error.message : "failed to update article", "error");
     }
   }
 
@@ -204,25 +211,15 @@ export default function EditArticlePage() {
     if (!article || !window.confirm(`delete "${article.title}"? this cannot be undone.`)) return;
 
     setDeleting(true);
-    const response = await fetch(`/api/articles/${article.id}`, { method: "DELETE" });
-    if (response.ok) {
+    const response = await fetch(`/api/articles/${article.id}`, { method: "DELETE" }).catch(() => null);
+    if (response?.ok) {
       localStorage.removeItem(`wiki_draft_${article.id}`);
       router.push("/articles");
       return;
     }
 
     setDeleting(false);
-    window.alert("failed to delete article");
-  }
-
-  if (!isAdmin) {
-    return (
-      <Page trail={trail} footer={false}>
-        <div className="wiki-notice">
-          you must be <a href="/admin">logged in as admin</a> to edit articles.
-        </div>
-      </Page>
-    );
+    addToast("Couldn’t delete this page. Please try again.", "error");
   }
 
   if (loading) {
@@ -233,13 +230,7 @@ export default function EditArticlePage() {
     );
   }
 
-  if (!article) {
-    return (
-      <Page trail={trail} footer={false}>
-        <LoadingState label="article not found." />
-      </Page>
-    );
-  }
+  if (!article) notFound();
 
   return (
       <ArticleEditorForm

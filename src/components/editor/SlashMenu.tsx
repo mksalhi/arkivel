@@ -1,5 +1,6 @@
 "use client";
 
+import { Code, FileSymlink, Heading1, Heading2, Heading3, Image, List, ListOrdered, Minus, Quote, Table, Type } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { SLASH_COMMANDS, filterSlashCommands, getSlashQuery, type SlashCommand, type SlashCommandId } from "./slashCommands";
@@ -22,6 +23,12 @@ type Props = {
   /** The editor's keydown interceptor slot; the menu owns it while open. */
   keyHandlerRef: RefObject<SlashKeyHandler | null>;
   onRun: (id: SlashCommandId, range: { from: number; to: number }) => void;
+};
+
+const icons = {
+  text: Type, heading1: Heading1, heading2: Heading2, heading3: Heading3,
+  bulletList: List, orderedList: ListOrdered, quote: Quote, codeBlock: Code,
+  divider: Minus, table: Table, image: Image, wikiLink: FileSymlink,
 };
 
 const WITHOUT_UPLOADS = SLASH_COMMANDS.filter((command) => command.id !== "image");
@@ -201,6 +208,7 @@ export default function SlashMenu({ uploads, editor, containerRef, keyHandlerRef
           <div className="editor-slash-group-label">{group.label}</div>
           {group.items.map((command) => {
             const commandIndex = items.indexOf(command);
+            const Icon = icons[command.id];
             return (
               <button
                 key={command.id}
@@ -211,6 +219,7 @@ export default function SlashMenu({ uploads, editor, containerRef, keyHandlerRef
                 onMouseEnter={() => setIndex(commandIndex)}
                 onClick={() => run(command)}
               >
+                <Icon size={20} aria-hidden />
                 <span className="editor-slash-item-label">{command.label}</span>
                 <span className="editor-slash-item-hint">{command.hint}</span>
               </button>
