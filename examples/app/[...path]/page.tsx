@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Article, { generateMetadata as articleMetadata } from "@/app/articles/[slug]/page";
 import ArticleLayout from "@/app/articles/[slug]/layout";
 import History from "@/app/articles/[slug]/history/page";
+import Attribution from "@/app/articles/[slug]/blame/page";
 import Categories from "@/app/categories/page";
 import Category from "@/app/categories/[slug]/page";
 import Tags from "@/app/tags/page";
@@ -35,7 +36,7 @@ export async function generateStaticParams() {
     paths.push(["articles"], ["tags"], ["categories"], ["recent-changes"]);
     if (modules.includes("graph")) paths.push(["graph"]);
     for (const { slug } of await prisma.article.findMany({ select: { slug: true } })) {
-      paths.push(["articles", slug], ["articles", slug, "history"]);
+      paths.push(["articles", slug], ["articles", slug, "history"], ["articles", slug, "blame"]);
     }
     for (const { slug } of await prisma.category.findMany()) paths.push(["categories", slug]);
     for (const { slug } of await prisma.tag.findMany()) paths.push(["tags", slug]);
@@ -70,6 +71,7 @@ export default async function PublicPage({ params }: Route) {
     case "articles":
       if (!slug) return <Directory />;
       if (view === "history") return <ArticleLayout params={page}><History params={page} /></ArticleLayout>;
+      if (view === "blame") return <ArticleLayout params={page}><Attribution params={page} /></ArticleLayout>;
       return <Article params={page} />;
     case "categories": return slug ? <Category params={page} /> : <Categories />;
     case "tags": return slug ? <Tag params={page} /> : <Tags />;

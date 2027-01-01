@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import { EmptyState, Input, PagePreview, PageShelf } from "@/components/ui";
 import { plural } from "@/lib/utils";
 import type { pages as getPages } from "../pages-index";
@@ -31,6 +31,6 @@ export default function DirectoryList({ pages }: { pages: Awaited<ReturnType<typ
           </PagePreview>
         ))}
       </PageShelf>
-    ) : <EmptyState role="status" title="no matching pages" description="try a shorter phrase or a different spelling." />}
+    ) : <EmptyState role="status" icon={<SearchX />} title="No matching pages" description="Try a shorter phrase or a different spelling." />}
   </>;
 }
