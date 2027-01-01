@@ -2,226 +2,38 @@ import Link, { type LinkProps } from "next/link";
 import clsx from "clsx";
 import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
 
-import RelativeTime from "@/components/RelativeTime";
-import { trailParent, type TrailItem } from "@/lib/trail";
-
+export { Page, PageHeader, Section, SectionPanel } from "./page";
 export {
   Button, Dropdown, DropdownItem, DropdownLink, Field, FilterGroup, IconButton, Input, LinkButton,
   Select, Textarea, ToggleSwitch,
 } from "./controls";
 
-type PageWidth = "default" | "narrow" | "wide" | "full";
-
-const pageWidthClasses: Record<PageWidth, string> = {
-  default: "ui-page-body",
-  narrow: "ui-page-body ui-page-narrow",
-  wide: "ui-page-body ui-page-wide",
-  full: "ui-page-body ui-page-full",
-};
-
-type TrailProps = HTMLAttributes<HTMLElement> & {
-  items: TrailItem[];
-};
-
-/** `space / parent / page` — links for every crumb but the last, which is the current page. */
-export function Trail({ className, items, ...props }: TrailProps) {
-  return (
-    <nav aria-label="Breadcrumb" className={clsx("ui-trail", className)} {...props}>
-      <ol>
-        {items.map((item, index) => {
-          const current = index === items.length - 1;
-          return (
-            <li key={index} className={clsx(current && "ui-trail-current")}>
-              {index > 0 && (
-                <span aria-hidden="true" className="ui-trail-separator">
-                  /
-                </span>
-              )}
-              {item.href && !current ? (
-                <Link href={item.href} title={typeof item.label === "string" ? item.label : undefined}>
-                  {item.label}
-                </Link>
-              ) : (
-                <span
-                  aria-current={current ? "page" : undefined}
-                  title={typeof item.label === "string" ? item.label : undefined}
-                >
-                  {item.label}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
+export function IndexList({
+  ordered, className, ...props
+}: HTMLAttributes<HTMLElement> & { ordered?: boolean }) {
+  const List = ordered ? "ol" : "ul";
+  return <List className={clsx("ui-index", className)} {...props} />;
 }
 
-type PageTopbarProps = HTMLAttributes<HTMLDivElement> & {
-  actions?: ReactNode;
-  trail: TrailItem[];
-  updatedAt?: Date | string | null;
+type IndexRowProps = {
+  href?: string;
+  title: string;
+  detail?: ReactNode;
+  icon?: ReactNode;
+  meta?: ReactNode;
 };
 
-/** Sticky page chrome: the trail on the left, edited-time and page actions on the right. */
-export function PageTopbar({ actions, className, trail, updatedAt, ...props }: PageTopbarProps) {
+export function IndexRow({ href, title, detail, icon, meta }: IndexRowProps) {
   return (
-    <div className={clsx("ui-topbar", className)} {...props}>
-      <Trail items={trail} />
-      {(updatedAt || actions) && (
-        <div className="ui-topbar-side">
-          {updatedAt && <RelativeTime className="ui-topbar-meta" date={updatedAt} prefix="edited " />}
-          {actions}
-        </div>
-      )}
-    </div>
-  );
-}
-
-type PageFooterProps = HTMLAttributes<HTMLElement> & {
-  trail?: TrailItem[];
-  updatedAt?: Date | string | null;
-};
-
-/** One footer for every page: back to the parent crumb, extra links, last edited. */
-export function PageFooter({ children, className, trail, updatedAt, ...props }: PageFooterProps) {
-  const parent = trailParent(trail);
-  return (
-    <footer className={clsx("ui-page-footer", className)} {...props}>
-      <div className="ui-page-footer-links">
-        {parent?.href && (
-          <Link href={parent.href} className="ui-page-footer-back">
-            ← {parent.label}
-          </Link>
-        )}
-        {children}
+    <li className="ui-index-row">
+      {icon && <span className="ui-index-icon" aria-hidden="true">{icon}</span>}
+      <div className="ui-index-copy">
+        {href ? <Link className="ui-index-title" href={href}>{title}</Link>
+          : <span className="ui-index-title">{title}</span>}
+        {detail && <div className="ui-index-detail">{detail}</div>}
       </div>
-      <div className="ui-page-footer-meta">
-        {updatedAt && <RelativeTime date={updatedAt} prefix="last edited " />}
-        <a href="#main-content" className="ui-page-footer-top">
-          top ↑
-        </a>
-      </div>
-    </footer>
-  );
-}
-
-type PageProps = HTMLAttributes<HTMLDivElement> & {
-  /** Right-hand topbar actions (edit, history, share…). */
-  chromeActions?: ReactNode;
-  /** Extra footer links; pass `false` to omit the footer entirely. */
-  footer?: ReactNode | false;
-  /** The page's full trail; when given, the page renders the sticky topbar and footer. */
-  trail?: TrailItem[];
-  updatedAt?: Date | string | null;
-  width?: PageWidth;
-};
-
-export function Page({
-  children,
-  chromeActions,
-  className,
-  footer,
-  trail,
-  updatedAt,
-  width = "default",
-  ...props
-}: PageProps) {
-  return (
-    <div className={clsx("ui-page", className)} {...props}>
-      {trail && <PageTopbar actions={chromeActions} trail={trail} updatedAt={updatedAt} />}
-      <div className={pageWidthClasses[width]}>{children}</div>
-      {trail && footer !== false && (
-        <PageFooter trail={trail} updatedAt={updatedAt}>
-          {footer}
-        </PageFooter>
-      )}
-    </div>
-  );
-}
-
-type BreadcrumbsProps = HTMLAttributes<HTMLElement> & {
-  label?: string;
-};
-
-export function Breadcrumbs({ children, className, label = "Breadcrumb", ...props }: BreadcrumbsProps) {
-  return (
-    <nav aria-label={label} className={clsx("ui-breadcrumbs", className)} {...props}>
-      {children}
-    </nav>
-  );
-}
-
-type PageHeaderProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
-  actions?: ReactNode;
-  description?: ReactNode;
-  kicker?: ReactNode;
-  title: ReactNode;
-};
-
-export function PageHeader({
-  actions,
-  className,
-  description,
-  kicker,
-  title,
-  ...props
-}: PageHeaderProps) {
-  return (
-    <header className={clsx("ui-page-header", className)} {...props}>
-      <div className="ui-page-header-copy">
-        {kicker && <p className="ui-page-kicker">{kicker}</p>}
-        <h1 className="ui-page-title">{title}</h1>
-        {description && <div className="ui-page-dek">{description}</div>}
-      </div>
-      {actions && <div className="ui-page-actions">{actions}</div>}
-    </header>
-  );
-}
-
-type SectionPanelProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
-  actions?: ReactNode;
-  bodyClassName?: string;
-  title?: ReactNode;
-};
-
-type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
-  actions?: ReactNode;
-  title?: ReactNode;
-};
-
-export function Section({ actions, children, className, title, ...props }: SectionProps) {
-  return (
-    <section className={clsx("ui-section", className)} {...props}>
-      {(title || actions) && (
-        <div className="ui-section-header">
-          {title && <h2 className="ui-section-title">{title}</h2>}
-          {actions && <div className="ui-section-actions">{actions}</div>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
-export function SectionPanel({
-  actions,
-  bodyClassName,
-  children,
-  className,
-  title,
-  ...props
-}: SectionPanelProps) {
-  return (
-    <section className={clsx("wiki-portal", className)} {...props}>
-      {title && (
-        <div className="wiki-portal-header">
-          <span>{title}</span>
-          {actions}
-        </div>
-      )}
-      <div className={clsx("wiki-portal-body", bodyClassName)}>{children}</div>
-    </section>
+      {meta && <div className="ui-index-meta">{meta}</div>}
+    </li>
   );
 }
 

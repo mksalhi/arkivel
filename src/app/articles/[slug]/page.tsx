@@ -1,13 +1,12 @@
 import { preset } from "@/presets";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import DocumentationPager from "@/components/documentation/DocumentationPager";
 import ArticleContent from "@/components/ArticleContent";
 import ArticlePasswordWrapper from "@/components/ArticlePasswordWrapper";
 import ArticleRightSidebar from "@/components/ArticleRightSidebar";
 import InfoboxDisplay from "@/components/InfoboxDisplay";
-import { LinkButton, PageFooter, PageTopbar } from "@/components/ui";
+import { LinkButton, Page } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
 import { canViewArticle } from "@/lib/article-visibility";
 import { config } from "@/lib/config";
@@ -112,18 +111,20 @@ export default async function ArticlePage({ params }: Props) {
   );
 
   return (
-    <div id="top" className="article-page">
-      <PageTopbar
-        trail={trail}
-        updatedAt={article.updatedAt}
-        actions={
-          <>
-            {adminFlag && <LinkButton href={`/articles/${slug}/edit`}>edit</LinkButton>}
-            <LinkButton href={`/articles/${slug}/history`}>history</LinkButton>
-          </>
-        }
-      />
-
+    <Page
+      id="top"
+      className="article-page"
+      width="full"
+      trail={trail}
+      updatedAt={article.updatedAt}
+      chromeActions={
+        <>
+          <LinkButton href={`/articles/${slug}/history`}>history</LinkButton>
+          {adminFlag && <LinkButton href={`/articles/${slug}/edit`} variant="primary">edit</LinkButton>}
+        </>
+      }
+      aside={<ArticleRightSidebar slug={slug} backlinks={backlinks} />}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -140,63 +141,54 @@ export default async function ArticlePage({ params }: Props) {
         }}
       />
 
-      <div className="article-reader-grid">
-        <article className="article-shell article-reader" data-article-id={article.id}>
-          <header className="article-reader-header">
-            <h1>{article.title}</h1>
-          </header>
+      <article className="article-shell article-reader" data-article-id={article.id}>
+        <header className="article-reader-header">
+          <h1 dir="auto">{article.title}</h1>
+        </header>
 
-          {article.status !== "published" && (
-            <div className="wiki-notice article-reader-notice">
-              <strong>{article.status}</strong>
-              <span>this page has not been published yet.</span>
-            </div>
+        {article.status !== "published" && (
+          <div className="wiki-notice article-reader-notice">
+            <strong>{article.status}</strong>
+            <span>this page has not been published yet.</span>
+          </div>
+        )}
+
+        {article.contentWarnings.length > 0 && (
+          <div className="wiki-notice article-reader-notice">
+            <strong>content note</strong>
+            <span>{article.contentWarnings.join(", ")}</span>
+          </div>
+        )}
+
+        <ArticlePasswordWrapper articleId={article.id} hasPassword={Boolean(article.accessPassword && !adminFlag)}>
+          <ArticleContent
+            className="article-reader-content"
+            dir={article.dir === "rtl" ? "rtl" : "ltr"}
+            html={resolvedContent}
+          />
+
+          {hasPageDetails && (
+            <details className="article-reader-details">
+              <summary>page details</summary>
+              <InfoboxDisplay
+                title={article.title}
+                coverImage={article.coverImage}
+                coverFocalX={article.coverFocalX}
+                coverFocalY={article.coverFocalY}
+                category={article.category}
+                tags={article.tags.map(({ tag }) => tag)}
+                infobox={article.infobox}
+                allCategories={allCategories}
+                createdAt={article.createdAt}
+                updatedAt={article.updatedAt}
+              />
+            </details>
           )}
+        </ArticlePasswordWrapper>
 
-          {article.contentWarnings.length > 0 && (
-            <div className="wiki-notice article-reader-notice">
-              <strong>content note</strong>
-              <span>{article.contentWarnings.join(", ")}</span>
-            </div>
-          )}
-
-          <ArticlePasswordWrapper articleId={article.id} hasPassword={Boolean(article.accessPassword && !adminFlag)}>
-            <ArticleContent
-              className="article-reader-content"
-              dir={article.dir === "rtl" ? "rtl" : "ltr"}
-              html={resolvedContent}
-            />
-
-            {hasPageDetails && (
-              <details className="article-reader-details">
-                <summary>page details</summary>
-                <nav className="article-reader-detail-actions" aria-label="Page actions">
-                  {adminFlag && <Link href={`/articles/${slug}/edit`}>edit</Link>}
-                  <Link href={`/articles/${slug}/history`}>history</Link>
-                </nav>
-                <InfoboxDisplay
-                  title={article.title}
-                  coverImage={article.coverImage}
-                  coverFocalX={article.coverFocalX}
-                  coverFocalY={article.coverFocalY}
-                  category={article.category}
-                  tags={article.tags.map(({ tag }) => tag)}
-                  infobox={article.infobox as Record<string, string> | null}
-                  allCategories={allCategories}
-                  createdAt={article.createdAt}
-                  updatedAt={article.updatedAt}
-                />
-              </details>
-            )}
-          </ArticlePasswordWrapper>
-
-          {preset.shell === "docs" && <DocumentationPager slug={slug} />}
-          <PageFooter trail={trail} updatedAt={article.updatedAt} />
-        </article>
-
-        <ArticleRightSidebar slug={slug} backlinks={backlinks} />
-      </div>
-    </div>
+        {preset.shell === "docs" && <DocumentationPager slug={slug} />}
+      </article>
+    </Page>
   );
 }
 

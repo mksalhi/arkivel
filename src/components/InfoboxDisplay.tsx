@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { getInfoboxSchema, type InfoboxFieldDef } from "@/lib/infobox-schema";
 import { generateSlug, formatDate } from "@/lib/utils";
 
@@ -19,10 +20,10 @@ type Props = {
   coverFocalY?: number | null;
   category: Category | null;
   tags: Tag[];
-  infobox: Record<string, string> | null;
+  infobox: Prisma.JsonValue;
   allCategories: Category[];
-  createdAt: Date | string;
-  updatedAt: Date | string;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 /** Flatten a nested category tree into a flat array */
@@ -53,12 +54,7 @@ export default function InfoboxDisplay({
   const flat = flattenCategories(allCategories);
   const schema = category ? getInfoboxSchema(category.slug, flat) : null;
 
-  const filledFields =
-    schema?.fields.filter((f) => infobox?.[f.key]?.trim()) || [];
-
-  const hasAnything =
-    category || tags.length > 0 || coverImage || filledFields.length > 0;
-  if (!hasAnything) return null;
+  const fields = infobox && typeof infobox === "object" && !Array.isArray(infobox) ? infobox : null;
 
   return (
     <div className="wiki-infobox">
@@ -75,48 +71,49 @@ export default function InfoboxDisplay({
         </div>
       )}
 
-      {/* Category-specific fields */}
-      {filledFields.map((field) => (
-        <div key={field.key} className="wiki-infobox-row">
-          <div className="wiki-infobox-label">{field.label}</div>
-          <div className="wiki-infobox-value">
-            <FieldValue field={field} value={infobox![field.key]} />
+      <dl>
+        {schema?.fields.map((field) => {
+          const value = fields?.[field.key];
+          if (typeof value !== "string" || !value.trim()) return null;
+          return (
+            <div key={field.key} className="wiki-infobox-row">
+              <dt className="wiki-infobox-label">{field.label}</dt>
+              <dd className="wiki-infobox-value">
+                <FieldValue field={field} value={value} />
+              </dd>
+            </div>
+          );
+        })}
+        {category && (
+          <div className="wiki-infobox-row">
+            <dt className="wiki-infobox-label">space</dt>
+            <dd className="wiki-infobox-value">
+              <Link href={`/categories/${category.slug}`}>{category.name}</Link>
+            </dd>
           </div>
-        </div>
-      ))}
-
-      {/* Standard rows */}
-      {category && (
+        )}
+        {tags.length > 0 && (
+          <div className="wiki-infobox-row">
+            <dt className="wiki-infobox-label">tags</dt>
+            <dd className="wiki-infobox-value">
+              {tags.map((tag, i) => (
+                <span key={tag.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/tags/${tag.slug}`}>{tag.name}</Link>
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
         <div className="wiki-infobox-row">
-          <div className="wiki-infobox-label">space</div>
-          <div className="wiki-infobox-value">
-            <Link href={`/categories/${category.slug}`}>
-              {category.name}
-            </Link>
-          </div>
+          <dt className="wiki-infobox-label">created</dt>
+          <dd className="wiki-infobox-value"><time dateTime={createdAt.toISOString()}>{formatDate(createdAt)}</time></dd>
         </div>
-      )}
-      {tags.length > 0 && (
         <div className="wiki-infobox-row">
-          <div className="wiki-infobox-label">tags</div>
-          <div className="wiki-infobox-value">
-            {tags.map((tag, i) => (
-              <span key={tag.id}>
-                {i > 0 && ", "}
-                <Link href={`/tags/${tag.slug}`}>{tag.name}</Link>
-              </span>
-            ))}
-          </div>
+          <dt className="wiki-infobox-label">updated</dt>
+          <dd className="wiki-infobox-value"><time dateTime={updatedAt.toISOString()}>{formatDate(updatedAt)}</time></dd>
         </div>
-      )}
-      <div className="wiki-infobox-row">
-        <div className="wiki-infobox-label">created</div>
-        <div className="wiki-infobox-value">{formatDate(createdAt)}</div>
-      </div>
-      <div className="wiki-infobox-row">
-        <div className="wiki-infobox-label">updated</div>
-        <div className="wiki-infobox-value">{formatDate(updatedAt)}</div>
-      </div>
+      </dl>
     </div>
   );
 }

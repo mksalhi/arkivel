@@ -12,7 +12,14 @@ export default async function DocumentationHome({ version }: { version?: string 
   const pages = index.pages.filter(page => page.version === selected);
   const sections = [...new Set(pages.map(page => page.section))];
   const admin = await isAdmin();
-  return <Page width="wide" trail={[{ label: "documentation", href: "/" }, ...(selected ? [{ label: selected }] : [])]}>
+  return <Page
+    width="wide"
+    trail={[{ label: "documentation", href: "/" }, ...(selected ? [{ label: selected }] : [])]}
+    footer={<>
+      <Link href="/search">Search the knowledge base</Link>
+      {admin && <Link href="/collections/documentation">Manage the index</Link>}
+    </>}
+  >
     <div className="docs-home">
       <header className="docs-hero">
         <div className="docs-eyebrow">{selected || "documentation"} <span aria-hidden="true">/</span> {pages.length} published pages</div>
@@ -31,7 +38,6 @@ export default async function DocumentationHome({ version }: { version?: string 
           <span><strong>{page.title}</strong>{page.excerpt && <span>{page.excerpt}</span>}</span><span aria-hidden="true">↗</span>
         </Link>)}
       </section>)}</div>}
-      <footer className="docs-home-footer"><span>Built to be read. Kept up to date.</span><Link href="/search">Search the knowledge base</Link>{admin && <Link href="/collections/documentation">Manage the index</Link>}</footer>
     </div>
   </Page>;
 }
