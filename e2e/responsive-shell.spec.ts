@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+const folio = (process.env.NEXT_PUBLIC_ARKIVEL_SKIN ?? "folio") === "folio";
+
 const coreRoutes = [
   "/",
   "/search",
@@ -40,7 +42,7 @@ test("mobile navigation and the palette restore focus one layer at a time", asyn
   await page.goto("/articles/architecture-decisions");
 
   const menu = page.getByRole("button", { name: "Open navigation" });
-  const drawer = page.getByRole("dialog", { name: "Wiki navigation" });
+  const drawer = page.getByRole("dialog", { name: /navigation/i });
   const search = drawer.getByRole("button", { name: "Search Arkivel" });
   await menu.click();
   await search.click();
@@ -50,7 +52,7 @@ test("mobile navigation and the palette restore focus one layer at a time", asyn
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
 
-  const context = page.getByRole("button", { name: "Open page context" });
+  const context = page.getByRole("button", { name: folio ? "Contents" : "Open page context" });
   await context.click();
   await page.getByRole("tab", { name: "outline" }).click();
   await expect(page.getByRole("navigation", { name: "Page outline" }).getByRole("link", { name: "decisions" })).toBeVisible();
@@ -58,18 +60,23 @@ test("mobile navigation and the palette restore focus one layer at a time", asyn
   await expect(context).toBeFocused();
 });
 
-test("Folio keeps the sidebar preference while navigating from the keyboard", async ({ page, isMobile }) => {
-  test.skip(isMobile || (process.env.NEXT_PUBLIC_ARKIVEL_SKIN ?? "folio") !== "folio");
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "collapse sidebar" })).toBeVisible();
+test("Folio switches between browsing and a focused reader with the keyboard", async ({ page }) => {
+  test.skip(!folio);
+  await page.goto("/articles/architecture-decisions");
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(navigation).toBeVisible();
+  await page.getByRole("button", { name: "Focus on reading" }).click();
+  await expect(navigation).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "architecture decisions" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(navigation).toBeVisible();
   await page.keyboard.press("Control+b");
-  const expand = page.getByRole("button", { name: "expand sidebar" });
-  await expect(expand).toBeVisible();
-  await page.reload();
-  await expect(expand).toBeVisible();
+  const directory = page.getByRole("dialog", { name: "navigation" });
+  await expect(directory.getByRole("link", { name: /all pages/i })).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("option", { name: "all pages", selected: true, exact: true })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/articles$/);
-  await expect(expand).toBeVisible();
+  await expect(directory).toBeHidden();
+  await expect(navigation).toBeVisible();
 });

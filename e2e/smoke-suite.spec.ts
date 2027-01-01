@@ -13,6 +13,10 @@ test.describe("seeded article paths", () => {
     expect(response?.status()).toBeLessThan(400);
     await expect(page.getByRole("heading", { level: 1, name: "architecture decisions" })).toBeVisible();
     await expect(page.getByRole("main").locator("#article-content")).toContainText("adr-001");
+    if ((process.env.NEXT_PUBLIC_ARKIVEL_SKIN ?? "folio") === "folio") {
+      await page.getByRole("button", { name: "Contents" }).click();
+      await expect(page.getByRole("tab", { name: "outline" })).toBeVisible();
+    }
     const graph = page.getByRole("tab", { name: "graph" });
     if (process.env.ARKIVEL_PRESET === "docs") await expect(graph).toHaveCount(0);
     else await expect(graph).toBeVisible();
@@ -28,7 +32,7 @@ test.describe("seeded article paths", () => {
     await expect(page.getByText("No previous revisions.")).toBeVisible();
   });
 
-  test("opens the seeded article editor for the smoke admin", async ({ page }) => {
+  test("keeps the draft and undo history when switching editor skins", async ({ page }) => {
     const login = await page.request.post("/api/auth/login", {
       data: {
         password: smokeAdminPassword,
@@ -50,5 +54,18 @@ test.describe("seeded article paths", () => {
     await expect(page.getByRole("combobox", { name: /^status$/i })).toHaveValue("published");
     await expect(page.locator(".tiptap")).toContainText("adr-001");
     await expect(page.getByRole("button", { name: /^save changes$/i })).toBeVisible();
+
+    const body = page.getByRole("textbox", { name: "page body" });
+    await body.press("ControlOrMeta+End");
+    await body.pressSequentially("unsaved note");
+    const picker = page.getByRole("combobox", { name: "reader skin" });
+    for (const skin of ["wiki", "editorial", "compact", "folio"]) {
+      await picker.selectOption(skin);
+      await expect(page.locator("html")).toHaveAttribute("data-skin", skin);
+      await expect(body).toContainText("unsaved note");
+    }
+    await body.press("ControlOrMeta+z");
+    await expect(body).not.toContainText("unsaved note");
+    await expect(body).toContainText("adr-001");
   });
 });

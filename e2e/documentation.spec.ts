@@ -11,7 +11,9 @@ test.describe("documentation reading", () => {
     await expect(page).toHaveURL(/docs-v2.0-start$/);
     await page.getByRole("link", { name: /Next · v2.0 Publishing/ }).click();
     await expect(page).toHaveURL(/docs-v2.0-publish$/);
-    if (isMobile) await page.getByRole("button", { name: /open.*navigation/i }).click();
+    if (isMobile || process.env.NEXT_PUBLIC_ARKIVEL_SKIN === "folio") {
+      await page.getByRole("button", { name: /open.*navigation/i }).click();
+    }
     await expect(page.locator("#documentation-version option")).toHaveText(["v2.0", "v1.0"]);
     await page.getByLabel("documentation version", { exact: true }).selectOption("v1.0");
     await expect(page).toHaveURL(/docs-v1.0-publish$/);
