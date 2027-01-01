@@ -76,7 +76,7 @@ export default async function HelpPage() {
               skin shows a framed form with a toolbar. <InlineCode>⌘S</InlineCode> saves.
             </li>
             <li>
-              use headings, lists, links, wiki links, tables, code blocks, and images as needed.
+              use headings, lists, links, wiki links, tables and code blocks.{has("assets") && " upload images from the editor."}
             </li>
             <li>
               choose one category, any useful tags, and a draft, review, or published status, then save.
@@ -155,11 +155,10 @@ export default async function HelpPage() {
               <Link href="/login">log in</Link>.
             </li>
             <li>
-              administrator sessions unlock page creation, editing, imports, assets, exports, and
-              the focused <Link href="/admin">admin area</Link>.
+              administrators can manage the instance in the <Link href="/admin">admin area</Link>.
             </li>
             <li>
-              admin retains users, categories, tags, redirects, modules, import, and audit-log controls.
+              manage accounts, spaces, tags, redirects and audit logs in admin. use <Link href="/admin/setup">setup</Link> to add collections and choose modules.
             </li>
           </ul>
         </SectionPanel>

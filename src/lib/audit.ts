@@ -21,7 +21,6 @@ export type AuditAction =
   | "collection.view.update"
   | "collection.view.delete"
   | "export.create"
-  | "kit.apply"
   | "preset.apply"
   | "revision.revert"
   | "user.delete"

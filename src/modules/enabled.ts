@@ -7,8 +7,7 @@ import { preset } from "@/presets";
 import { moduleById, resolveModules } from "./registry";
 import type { ModuleDefinition, ModuleId } from "./types";
 
-export const MODULES_SETTING_KEY = "modules";
-const where = { id: MODULES_SETTING_KEY };
+const where = { id: "modules" };
 
 export async function readModuleState(db: Prisma.TransactionClient = prisma) {
   const setting = await db.systemSetting.findUnique({ where, select: { config: true } });

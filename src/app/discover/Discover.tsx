@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdmin } from "@/components/AdminContext";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useToast } from "@/components/Toast";
@@ -10,6 +11,7 @@ import type { MediaSearchHit } from "@/modules/media/types";
 type Props = { canSave: boolean; live: boolean };
 
 export default function Discover({ canSave, live }: Props) {
+  const admin = useAdmin();
   const { addToast } = useToast();
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
@@ -89,7 +91,7 @@ export default function Discover({ canSave, live }: Props) {
 
       {!hasWatchlist && (
         <p className="ui-muted" role="status">
-          there is no watchlist collection yet. an admin can apply the watchlist kit from <Link href="/admin/kits" className="underline">kits</Link>.
+          there is no watchlist yet. {admin && <Link href="/admin/setup" className="underline">add the media library in setup</Link>}
         </p>
       )}
 

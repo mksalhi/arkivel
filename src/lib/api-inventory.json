@@ -18,41 +18,6 @@
     ]
   },
   {
-    "route": "/api/admin/kits",
-    "methods": [
-      {
-        "method": "GET",
-        "summary": "every starter kit with, for each, which of its modules are enabled and which of its collections already exist."
-      }
-    ]
-  },
-  {
-    "route": "/api/admin/kits/apply",
-    "methods": [
-      {
-        "method": "POST",
-        "summary": "body `{ kit: KitId, seedSampleItems?: boolean }`. Returns the apply report: `{ kit, skin, modulesEnabled, collectionsCreated, collectionsSkipped, itemsCreated }`."
-      }
-    ]
-  },
-  {
-    "route": "/api/admin/modules",
-    "methods": [
-      {
-        "method": "GET",
-        "summary": "the registry with the environment default, override, and resolved set"
-      },
-      {
-        "method": "PUT",
-        "summary": "store `{ enabled: ModuleId[] }` as the admin override"
-      },
-      {
-        "method": "DELETE",
-        "summary": "drop the override and return to the environment default"
-      }
-    ]
-  },
-  {
     "route": "/api/admin/redirects",
     "methods": [
       {
