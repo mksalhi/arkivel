@@ -228,11 +228,6 @@ html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
     letter-spacing: 0;
   }
 
-  .article-context-toggle {
-    border-radius: var(--radius-control);
-    box-shadow: none;
-  }
-
   :is(.article-tabbar, .wiki-tabs:not([data-tabs])) {
     gap: 1rem;
     border: 0;

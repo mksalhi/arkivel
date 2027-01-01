@@ -83,7 +83,8 @@ html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
   .docs-overview-link, .docs-nav-empty { text-transform: lowercase; }
 
   @media (hover: hover) and (pointer: fine) {
-    :is(.wiki-sidebar-link, .wiki-sidebar-brand, .wiki-sidebar-row, .wiki-sidebar-close,
+    :is(.wiki-main-menu-button, .article-context-toggle, .wiki-sidebar-link,
+        .wiki-sidebar-brand, .wiki-sidebar-row, .wiki-sidebar-close,
         .docs-nav-link, .docs-overview-link, .command-palette-close):hover {
       background: var(--folio-hover);
       color: var(--color-heading);
@@ -143,7 +144,8 @@ html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
     .wiki-sidebar-footer-actions .ui-dropdown { right: auto; inset-inline-start: 100%; bottom: 0; }
   }
 
-  :is(.wiki-sidebar, .command-palette) :focus-visible, .wiki-main-menu-button:focus-visible {
+  :is(.wiki-sidebar, .command-palette) :focus-visible,
+  :is(.wiki-main-menu-button, .article-context-toggle):focus-visible {
     outline: 2px solid var(--folio-focus);
     outline-offset: -2px;
   }
@@ -181,15 +183,22 @@ html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
     .command-palette-option svg { display: none; }
   }
 
-  @media (max-width: 1023px) {
-    .wiki-main-menu-button {
-      top: 0.375rem;
-      inset-inline-start: max(0.5rem, env(safe-area-inset-left));
+  @media (max-width: 74.999rem) {
+    .article-page .ui-topbar { padding-inline-end: calc(3.25rem + max(0.5rem, env(safe-area-inset-right))); }
+    .article-context-toggle { inset-inline-end: max(0.5rem, env(safe-area-inset-right)); }
+
+    .wiki-main-menu-button,
+    .article-context-toggle {
+      inset-block: 0.375rem auto;
       border: 0;
       border-radius: var(--radius-control);
       background: transparent;
       box-shadow: none;
     }
+  }
+
+  @media (max-width: 1023px) {
+    .wiki-main-menu-button { inset-inline-start: max(0.5rem, env(safe-area-inset-left)); }
     .wiki-sidebar { width: min(20rem, 88vw); box-shadow: none; }
     .wiki-sidebar-brand { max-width: calc(100% - 4.5rem); margin-block: 0.375rem; }
     .command-palette-overlay { padding-top: max(1rem, env(safe-area-inset-top)); }

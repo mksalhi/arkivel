@@ -41,7 +41,7 @@ html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
     line-height: 1.5;
   }
 
-  @container (width < 10rem) {
+  @container (width < 14rem) {
     .ui-trail li:not(:last-child),
     .ui-trail-current > .ui-trail-separator { display: none; }
   }
