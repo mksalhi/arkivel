@@ -22,9 +22,7 @@ export function calendarDays(month: string): Date[] {
 type Props = { items: ItemDTO[]; property: PropertyDefinition; slug: string; canEdit: boolean; onNew: (day: string) => void };
 
 export function CollectionCalendar({ items, property, slug, canEdit, onNew }: Props) {
-  const [month, setMonth] = useState(() => calendarDay(new Date()).slice(0, 7));
   const today = calendarDay(new Date());
-  const days = calendarDays(month);
   const byDay = new Map<string, ItemDTO[]>();
   const undated: ItemDTO[] = [];
   for (const item of items) {
@@ -37,6 +35,13 @@ export function CollectionCalendar({ items, property, slug, canEdit, onNew }: Pr
     entries.push(item);
     byDay.set(value, entries);
   }
+  const [month, setMonth] = useState(() => {
+    const current = today.slice(0, 7);
+    if (canEdit || !byDay.size) return current;
+    const dates = [...byDay.keys()].sort();
+    return (dates.find(day => day >= current) ?? dates[dates.length - 1]).slice(0, 7);
+  });
+  const days = calendarDays(month);
   const shift = (amount: number) => {
     const [year, number] = month.split("-").map(Number);
     setMonth(calendarDay(new Date(year, number - 1 + amount, 1)).slice(0, 7));
