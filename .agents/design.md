@@ -17,7 +17,7 @@ Build wiki and documentation pages with the [UI SDK](../docs/ui.md). Run `npm ru
 
 The navigation picker and command palette switch skins in the current browser. Settings saves the account preference. The four skins share components, permissions and behavior.
 
-- **Folio** has a top bar, illustrated spaces and one reading column. At 900px and below, put destinations in bottom tabs. Use `PageShelf` and `PagePreview` for article lists. Use the shared `Sheet` for Browse, Chapters, Contents and page filters. Keep controls easy to reach by touch.
+- **Folio** has a top bar, illustrated spaces and one reading column. At 900px and below, put destinations in bottom tabs. Use `PageShelf` and `PagePreview` for article lists. Use the shared `Sheet` for Browse, Chapters, Contents, filters and focused edits. Use `useFolio()` for conditional layouts so shared Media routes keep their own controls. Keep controls easy to reach by touch.
 - **Wiki** uses framed tables, portals and a traditional palette.
 - **Editorial** uses warm paper and serif reading typography.
 - **Compact** uses dense rows and a narrow sidebar.

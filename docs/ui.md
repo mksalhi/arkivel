@@ -32,7 +32,7 @@ export default function ReadingList() {
 
 | Need | Components | Example |
 | --- | --- | --- |
-| Group content | `Page`, `PageHeader`, `Section`, `SectionPanel` | [help](../src/app/help/page.tsx) |
+| Group content | `Page`, `PageHeader`, `Section`, `Disclosure` | [help](../src/app/help/page.tsx) |
 | Browse articles | `PageShelf`, `PagePreview` | [library](../src/components/Library.tsx) |
 | List other records with links or actions | `IndexList`, `IndexRow` | [sessions](../src/app/settings/sessions/page.tsx) |
 | Submit, navigate or open a menu | `Button`, `LinkButton`, `IconButton`, `Dropdown`, `DropdownItem`, `DropdownLink` | [account menu](../src/components/layout/UserMenu.tsx) |
@@ -53,6 +53,10 @@ Use the space slug for `BookCover` so the same illustration follows a space from
 
 Mount `Sheet` when open. Pass its visible `title`, an accessible `label` and a `close` callback. Escape and the backdrop dismiss it. Keyboard focus stays inside until close, then returns to the trigger.
 
+Use `Disclosure` for a set of related questions or guide sections. Its native summary uses the section title. Pass `open` to show the first answer.
+
+Use [`SignInPage`](../src/components/SignInPage.tsx) when a page requires an account. Pass its trail and set `admin` for administrator tools. It links to login with the current path as the return destination. Check permissions on the server before loading restricted data.
+
 ## Reader skins
 
 The navigation picker and command palette (⌘K or Ctrl+K) change the skin for this browser. Choose a preview in Settings and save to set your account default. The site default follows `NEXT_PUBLIC_ARKIVEL_SKIN`. Media has its own design.
@@ -62,10 +66,18 @@ The navigation picker and command palette (⌘K or Ctrl+K) change the skin for t
 - Switch between grid and list views in the library, a space, All pages, a tag or search results. Space and tag links on a preview are independent of the article link. In All pages, **Filters** opens a sheet. Applying a filter updates the URL, so a filtered list can be bookmarked.
 - Wiki, Editorial and Compact keep the sidebar. All four skins share the editor, page history and outline. When enabled, the graph shows up to six nearby pages with numbered links.
 
+Use `useFolio()` when a shared component needs a different layout in Folio. It follows the current skin and returns false inside Media. Use `useSkin()` for the skin picker.
+
 ## Reading and writing in Folio
 
 Choose **Contents** for headings, backlinks and the graph. **Focus** hides the navigation and page actions. Use the exit button or Escape to return. Outside text fields, ⌘B or Ctrl+B opens Browse or Chapters.
 
 The reader and editor share a 43rem text column. Use **Page details** to change the space, tags and other metadata. Type `/` at the start of a line for blocks, select text to format it or press ⌘B or Ctrl+B for bold. Save with ⌘S or Ctrl+S. Switching skins preserves unsaved text and undo history.
 
-Keep reusable controls in [primitives.css](../src/styles/primitives.css) and shared colors in [tokens.css](../src/styles/tokens.css). Folio has separate styles for [navigation](../src/styles/folio/navigation.css), the [library](../src/styles/folio/library.css) and the [reader and editor](../src/styles/folio/document.css). Its [base styles](../src/styles/folio/index.css) apply to the wiki and docs shells. Check narrow layouts, keyboard focus and both themes.
+Select text and choose **Link** to insert, edit or remove a web link. **Page link** keeps the selected words as the label and asks for the page title. Typing `/table` adds a table. Put the cursor in a cell to show the row and column controls.
+
+Open **History** and select **From** and **To** to compare two revisions. The URL remembers which versions you picked and whether you chose **Line** or **Inline**. **Attribution** shows the earliest saved version containing each paragraph. **View revision** jumps to that entry in the history.
+
+In **Graph**, use **Filters** to narrow the graph to a space. **List view** provides keyboard access to the same pages. On touchscreens, tap a dot to see its title and tap again to open the page.
+
+Keep reusable controls in [primitives.css](../src/styles/primitives.css) and shared colors in [tokens.css](../src/styles/tokens.css). Find the styles for each part of Folio in [the Folio directory](../src/styles/folio/).
