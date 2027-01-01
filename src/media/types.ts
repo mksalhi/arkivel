@@ -39,7 +39,7 @@ export interface WatchlistItem {
   episodes_watched?: number;
   total_episodes?: number;
   reason?: string;
-  /** True while the row is an untouched starter title from the kit. */
+  /** True while the row is an untouched starter title from the preset. */
   sample?: boolean;
 }
 
