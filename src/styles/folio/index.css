@@ -263,6 +263,31 @@ html[data-skin="folio"]:not([data-site-mode="media"]) {
   .ui-empty-state-icon { display: grid; place-items: center; color: var(--color-accent); margin-bottom: 1rem; }
   .ui-empty-state-icon svg { width: 2rem; height: 2rem; }
   .ui-empty-state-description { font-size: 0.9375rem; }
+  .ui-disclosure {
+    border-color: var(--hairline);
+    border-radius: var(--radius-surface);
+    summary h2 {
+      color: var(--color-heading);
+      font: 650 1.125rem/1.35 var(--font-sans);
+      letter-spacing: -0.025em;
+      background: var(--color-surface);
+      padding: 1rem 1.25rem;
+    }
+    summary h2 span {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--radius-control);
+      color: var(--color-accent);
+      background: var(--color-accent-soft);
+    }
+    summary:is(:hover,:focus-visible) h2 { color: var(--color-accent); }
+    summary h2 > svg { color: var(--color-muted); }
+    li::marker { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+  }
+  .ui-disclosure-body { padding: 0.25rem 1.5rem 1.5rem; font-size: 1rem; line-height: 1.65; }
   .tag-cloud {
     display: grid;
     grid-template-columns: repeat(auto-fill,minmax(min(14rem,100%),1fr));

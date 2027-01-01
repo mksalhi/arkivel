@@ -8,7 +8,7 @@ export { default as BookCover, jacketFor } from "./BookCover";
 export { default as PageShelf } from "./PageShelf";
 export { default as Sheet } from "./Sheet";
 export { default as SkinPicker } from "./SkinPicker";
-export { IndexList, Page, PageHeader, Section, SectionPanel } from "./page";
+export { Disclosure, IndexList, Page, PageHeader, Section } from "./page";
 export {
   Button, Dropdown, DropdownItem, DropdownLink, Field, FilterGroup, IconButton, Input, LinkButton,
   Select, SkinChoices, Textarea, ToggleSwitch,

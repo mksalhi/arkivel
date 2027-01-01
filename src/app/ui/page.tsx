@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BookOpen, Folder } from "lucide-react";
 import {
-  CardGrid, CardLink, Chip, CodeBlock, IndexList, IndexRow, InlineCode,
+  CardGrid, CardLink, Chip, CodeBlock, Disclosure, IndexList, IndexRow, InlineCode,
   Page, PageHeader, PageShelf, Section,
 } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
@@ -34,6 +34,9 @@ export default function ComponentLibrary() {
         </ul>
       </Section>
       <Examples />
+      <Disclosure title="Reader shortcuts" icon={<BookOpen />}>
+        <p>Press <InlineCode>⌘K</InlineCode> or <InlineCode>Ctrl+K</InlineCode> to search. In Folio, press Escape to leave Focus.</p>
+      </Disclosure>
       <PageShelf title="Page previews" label="Library pages">
         <IndexRow title="Writing and editing" href="/help" detail="Open a blank page, link related notes and recover an older draft." />
         <IndexRow title="Library tools" href="/features" detail="Explore the capabilities available in this workspace." />

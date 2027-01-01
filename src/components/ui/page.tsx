@@ -1,6 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ChevronDown } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 import RelativeTime from "@/components/RelativeTime";
 import { trailParent, type TrailItem } from "@/lib/trail";
@@ -143,23 +143,18 @@ export function Section({ actions, children, className, title, ...props }: Secti
   );
 }
 
-export function SectionPanel({
-  actions,
-  bodyClassName,
-  children,
-  className,
-  title,
-  ...props
-}: SectionProps & { bodyClassName?: string }) {
+export function Disclosure({ children, title, icon, open }: {
+  children: ReactNode;
+  title: string;
+  icon: ReactNode;
+  open?: boolean;
+}) {
   return (
-    <section className={clsx("wiki-portal", className)} {...props}>
-      {title && (
-        <div className="wiki-portal-header">
-          <h2>{title}</h2>
-          {actions}
-        </div>
-      )}
-      <div className={clsx("wiki-portal-body", bodyClassName)}>{children}</div>
-    </section>
+    <details className="ui-disclosure" open={open}>
+      <summary>
+        <h2><span aria-hidden>{icon}</span>{title}<ChevronDown size={18} aria-hidden /></h2>
+      </summary>
+      <div className="ui-disclosure-body">{children}</div>
+    </details>
   );
 }

@@ -945,20 +945,21 @@ html:not([data-site-mode="media"]) *::-webkit-scrollbar {
   }
 }
 
-.wiki-portal {
+.ui-disclosure {
   min-width: 0;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  margin-bottom: 0.75rem;
   overflow: hidden;
 }
 
-.wiki-portal-header {
+.ui-disclosure summary { list-style: none; cursor: pointer; }
+.ui-disclosure summary::-webkit-details-marker { display: none; }
+.ui-disclosure summary:focus-visible { outline-offset: -3px; }
+.ui-disclosure summary h2 {
   display: flex;
   min-width: 0;
-  min-height: 2rem;
+  min-height: 2.75rem;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   background: var(--color-infobox-header);
   color: var(--color-infobox-header-text);
@@ -966,14 +967,20 @@ html:not([data-site-mode="media"]) *::-webkit-scrollbar {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.9rem;
-  border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
 
-.wiki-portal-body {
+.ui-disclosure summary h2 > svg { margin-inline-start: auto; flex-shrink: 0; }
+.ui-disclosure summary span svg { width: 1.25rem; height: 1.25rem; }
+.ui-disclosure[open] summary h2 > svg { transform: rotate(180deg); }
+
+.ui-disclosure-body {
+  display: grid;
+  gap: 1rem;
   min-width: 0;
   padding: 0.6rem 0.75rem;
   font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
 
 .ui-filter-form {
