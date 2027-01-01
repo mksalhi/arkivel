@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, type FormEventHandler, type ReactNode, type RefObject } from "react";
 import CategorySelect, { type CategoryOption } from "@/components/CategorySelect";
 import { useSkin } from "@/components/SkinContext";
@@ -12,12 +13,8 @@ import type { TrailItem } from "@/lib/trail";
 export type ArticleEditorAutoSaveStatus = "clean" | "unsaved" | "saved" | "restored";
 
 type ArticleEditorFormProps = {
-  /** The wiki skin's page heading (`new page`, `editing: …`). */
   heading: ReactNode;
-  /** The page's trail; the form renders the page chrome itself so folio can
-   *  put save and cancel in the top bar. */
   trail: TrailItem[];
-  /** Existing-page links (edit only): the article and its history. */
   articleLinks?: { article: string; history: string };
   onSubmit: FormEventHandler<HTMLFormElement>;
   title: string;
@@ -75,14 +72,7 @@ function useSaveShortcut(formRef: RefObject<HTMLFormElement | null>) {
   }, [formRef]);
 }
 
-export default function ArticleEditorForm(props: ArticleEditorFormProps) {
-  const skin = useSkin();
-  return skin === "folio" ? <DocumentEditor {...props} /> : <FormEditor {...props} />;
-}
-
-/* ── wiki: the framed form ── */
-
-function FormEditor({
+export default function ArticleEditorForm({
   heading,
   trail,
   articleLinks,
@@ -114,290 +104,169 @@ function FormEditor({
   const formRef = useRef<HTMLFormElement>(null);
   useSaveShortcut(formRef);
 
+  const folio = useSkin() === "folio";
+  const save = (
+    <Button type="submit" variant="primary" disabled={saving} aria-keyshortcuts="Meta+S Control+S">
+      <span>{saving ? savingLabel : submitLabel}</span>
+    </Button>
+  );
+  const cancel = <Button onClick={onCancel}>Cancel</Button>;
+  const space = (
+    <Field htmlFor="article-category" label="space">
+      <CategorySelect id="article-category" value={categoryId} onChange={onCategoryChange} categories={categories} />
+    </Field>
+  );
+  const publication = (
+    <Field htmlFor="article-status" label="status">
+      <Select id="article-status" value={status} onChange={event => onStatusChange(event.target.value)}>
+        <option value="draft">draft</option>
+        <option value="review">review</option>
+        <option value="published">published</option>
+      </Select>
+    </Field>
+  );
+  const tags = (
+    <fieldset className="ui-field min-w-0">
+      <legend className="ui-label">tags</legend>
+      <TagPicker selectedTagIds={tagIds} onChange={onTagChange} />
+    </fieldset>
+  );
+  const url = slugField && (
+    <Field label="slug (url path)" htmlFor="article-slug">
+      <div className="flex items-center gap-1 text-[13px] text-muted">
+        <span>/articles/</span>
+        <Input
+          id="article-slug"
+          value={slugField.value}
+          onChange={event => slugField.onChange(event.target.value)}
+          required
+          className="min-w-0 flex-1 font-mono"
+        />
+      </div>
+    </Field>
+  );
+  const summary = editSummaryField && (
+    <Field label="edit summary" htmlFor="edit-summary">
+      <Input
+        id="edit-summary"
+        value={editSummaryField.value}
+        onChange={event => editSummaryField.onChange(event.target.value)}
+        placeholder="what changed?"
+      />
+    </Field>
+  );
+  const pin = (
+    <label className="flex items-center gap-2 text-[13px]">
+      <ToggleSwitch checked={isPinned} onClick={() => onPinnedChange(!isPinned)} aria-label="pin to the space page" />
+      pin to the space page
+    </label>
+  );
+  const autosave = <span aria-live="polite">{AUTOSAVE_COPY[autoSaveStatus]}</span>;
+
   return (
-    <Page trail={trail} footer={false}>
-      {articleLinks && (
+    <Page
+      trail={folio ? undefined : trail}
+      footer={false}
+      className={folio ? "folio-editor" : undefined}
+    >
+      {!folio && articleLinks && (
         <nav className="article-tabbar" aria-label="page sections">
           <Link href={articleLinks.article} className="article-tab">page</Link>
           <span aria-current="page" className="article-tab article-tab-active">edit</span>
           <Link href={articleLinks.history} className="article-tab">history</Link>
         </nav>
       )}
+      {folio ? <h1 className="ui-sr-only">{heading}</h1> : <PageHeader title={heading} />}
 
-      <PageHeader title={heading} />
-
-      <form ref={formRef} onSubmit={onSubmit} className="space-y-4">
-        <Field label="title" htmlFor="article-title">
-          <Input
-            id="article-title"
-            type="text"
-            value={title}
-            onChange={(event) => onTitleChange(event.target.value)}
-            placeholder={titlePlaceholder}
-            required
-          />
-        </Field>
-
-        {slugField ? (
-          <Field label="slug (url path)" htmlFor="article-slug">
-            <div className="flex items-center gap-1 text-[13px] text-muted">
-              <span>/articles/</span>
+      <form ref={formRef} onSubmit={onSubmit} className={folio ? "folio-manuscript" : "space-y-4"}>
+        {folio ? (
+          <>
+            <div className="manuscript-actions">
+              {cancel}
+              {autosave}
+              {save}
+            </div>
+            <textarea
+              id="article-title"
+              className="folio-editor-title"
+              dir="auto"
+              value={title}
+              onChange={event => onTitleChange(event.target.value.replace(/\n/g, " "))}
+              onKeyDown={event => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  editorRef.current?.focus("start");
+                }
+              }}
+              placeholder="Untitled"
+              aria-label="page title"
+              rows={1}
+              required
+              autoComplete="off"
+              spellCheck
+            />
+            <div className="manuscript-details">
+              {publication}
+              <details>
+                <summary>
+                  <SlidersHorizontal size={16} aria-hidden /> Page details <ChevronDown size={15} aria-hidden />
+                </summary>
+                <div className="manuscript-fields">
+                  {space}
+                  {tags}
+                  {pin}
+                  {url}
+                  {summary}
+                </div>
+              </details>
+              {articleLinks && <Link href={articleLinks.history}>History</Link>}
+            </div>
+          </>
+        ) : (
+          <>
+            <Field label="title" htmlFor="article-title">
               <Input
-                id="article-slug"
-                type="text"
-                value={slugField.value}
-                onChange={(event) => slugField.onChange(event.target.value)}
+                id="article-title"
+                value={title}
+                onChange={event => onTitleChange(event.target.value)}
+                placeholder={titlePlaceholder}
                 required
-                className="flex-1 font-mono"
               />
+            </Field>
+            {url}
+            <div className="grid gap-4 md:grid-cols-2">{space}{tags}</div>
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted">
+              <span className="ui-label">content</span>
+              {autosave}
             </div>
-          </Field>
-        ) : null}
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field htmlFor="article-category" label="space">
-            <CategorySelect id="article-category" value={categoryId} onChange={onCategoryChange} categories={categories} />
-          </Field>
-          <fieldset className="ui-field min-w-0">
-            <legend className="ui-label">tags</legend>
-            <TagPicker selectedTagIds={tagIds} onChange={onTagChange} />
-          </fieldset>
-        </div>
-
-        <div>
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="ui-label">content</span>
-            <span className="text-[11px] text-muted" aria-live="polite">
-              {AUTOSAVE_COPY[autoSaveStatus]}
-            </span>
-          </div>
-          <TiptapEditor
-            ref={editorRef}
-            content={initialContent}
-            placeholder="begin writing… use [[Page Name]] to create wiki links."
-            articleTitle={title}
-            onUpdate={onEditorUpdate}
-          />
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="status" htmlFor="article-status">
-            <Select
-              id="article-status"
-              value={status}
-              onChange={(event) => onStatusChange(event.target.value)}
-            >
-              <option value="draft">draft</option>
-              <option value="review">review</option>
-              <option value="published">published</option>
-            </Select>
-          </Field>
-          <label className="flex items-end gap-2 pb-2 text-[13px]">
-            <input
-              type="checkbox"
-              checked={isPinned}
-              onChange={(event) => onPinnedChange(event.target.checked)}
-            />
-            <span className="font-bold text-heading">pin to space page</span>
-          </label>
-        </div>
-
-        {editSummaryField ? (
-          <Field label="edit summary" htmlFor="edit-summary">
-            <Input
-              id="edit-summary"
-              type="text"
-              value={editSummaryField.value}
-              onChange={(event) => editSummaryField.onChange(event.target.value)}
-              placeholder="briefly describe your changes…"
-            />
-          </Field>
-        ) : null}
-
-        <div
-          className={deleteAction
-            ? "flex items-center justify-between border-t border-border pt-3"
-            : "flex gap-2 border-t border-border pt-3"}
-        >
-          <div className="flex gap-2">
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? savingLabel : submitLabel}
-            </Button>
-            <Button onClick={onCancel}>cancel</Button>
-          </div>
-          {deleteAction ? (
-            <Button variant="danger" onClick={deleteAction.onDelete} disabled={deleteAction.deleting}>
-              {deleteAction.deleting ? "deleting…" : "delete page"}
-            </Button>
-          ) : null}
-        </div>
-      </form>
-    </Page>
-  );
-}
-
-/* ── folio: the page is the editor ── */
-
-function DocumentEditor({
-  trail,
-  articleLinks,
-  onSubmit,
-  title,
-  onTitleChange,
-  slugField,
-  categories,
-  categoryId,
-  onCategoryChange,
-  tagIds,
-  onTagChange,
-  editorRef,
-  initialContent,
-  onEditorUpdate,
-  autoSaveStatus,
-  status,
-  onStatusChange,
-  isPinned,
-  onPinnedChange,
-  editSummaryField,
-  saving,
-  submitLabel,
-  savingLabel,
-  onCancel,
-  deleteAction,
-}: ArticleEditorFormProps) {
-  const formRef = useRef<HTMLFormElement>(null);
-  useSaveShortcut(formRef);
-
-  const formId = "article-document-form";
-
-  return (
-    <Page
-      trail={trail}
-      footer={false}
-      width="full"
-      className="editor-page"
-      chromeActions={
-        <>
-          <Button onClick={onCancel}>cancel</Button>
-          <Button type="submit" form={formId} variant="primary" disabled={saving} aria-keyshortcuts="Meta+S Control+S">
-            {saving ? savingLabel : submitLabel}
-          </Button>
-        </>
-      }
-    >
-      <form ref={formRef} id={formId} onSubmit={onSubmit} className="editor-document-page">
-        <textarea
-          id="article-title"
-          className="editor-document-title"
-          dir="auto"
-          value={title}
-          onChange={(event) => onTitleChange(event.target.value.replace(/\n/g, " "))}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              editorRef.current?.focus("start");
-            }
-          }}
-          placeholder="untitled"
-          aria-label="page title"
-          rows={1}
-          required
-          autoComplete="off"
-          spellCheck
-        />
-
-        <div className="editor-document-meta">
-          <span aria-live="polite">{AUTOSAVE_COPY[autoSaveStatus]}</span>
-          {articleLinks && <Link href={articleLinks.history}>history</Link>}
-        </div>
-        <dl className="editor-props" aria-label="page properties">
-          <div className="editor-prop">
-            <dt><label htmlFor="article-category">space</label></dt>
-            <dd><CategorySelect id="article-category" value={categoryId} onChange={onCategoryChange} categories={categories} /></dd>
-          </div>
-          <div className="editor-prop">
-            <dt id="article-tags-label">tags</dt>
-            <dd>
-              <div role="group" aria-labelledby="article-tags-label" className="editor-tags">
-                <TagPicker selectedTagIds={tagIds} onChange={onTagChange} />
-              </div>
-            </dd>
-          </div>
-          <div className="editor-prop">
-            <dt><label htmlFor="article-status">status</label></dt>
-            <dd>
-              <Select id="article-status" value={status} onChange={(event) => onStatusChange(event.target.value)}>
-                <option value="draft">draft</option>
-                <option value="review">review</option>
-                <option value="published">published</option>
-              </Select>
-            </dd>
-          </div>
-          <div className="editor-prop">
-            <dt>pinned</dt>
-            <dd className="editor-prop-toggle">
-              <ToggleSwitch
-                checked={isPinned}
-                onClick={() => onPinnedChange(!isPinned)}
-                aria-label="pin to the space page"
-              />
-              <span>{isPinned ? "pinned to the space page" : "not pinned"}</span>
-            </dd>
-          </div>
-          {slugField && (
-            <div className="editor-prop">
-              <dt><label htmlFor="article-slug">url</label></dt>
-              <dd className="editor-prop-slug">
-                <span>/articles/</span>
-                <Input
-                  id="article-slug"
-                  type="text"
-                  value={slugField.value}
-                  onChange={(event) => slugField.onChange(event.target.value)}
-                  required
-                  className="font-mono"
-                />
-              </dd>
-            </div>
-          )}
-          {editSummaryField && (
-            <div className="editor-prop">
-              <dt><label htmlFor="edit-summary">edit summary</label></dt>
-              <dd>
-                <Input
-                  id="edit-summary"
-                  type="text"
-                  value={editSummaryField.value}
-                  onChange={(event) => editSummaryField.onChange(event.target.value)}
-                  placeholder="what changed?"
-                />
-              </dd>
-            </div>
-          )}
-        </dl>
+          </>
+        )}
 
         <TiptapEditor
           ref={editorRef}
-          variant="document"
+          variant={folio ? "document" : "form"}
           content={initialContent}
           placeholder="write, or type '/' for blocks and [[ for page links"
           articleTitle={title}
           onUpdate={onEditorUpdate}
         />
 
-        <div className="editor-document-foot">
-          <span className="editor-document-hint">
-            <kbd>⌘S</kbd> or <kbd>Ctrl+S</kbd> saves · <kbd>/</kbd> inserts a block · select text to format
-          </span>
+        {!folio && (
+          <>
+            <div className="grid gap-4 md:grid-cols-2">{publication}{pin}</div>
+            {summary}
+          </>
+        )}
+        <div className={folio ? "manuscript-end" : "flex items-center justify-between border-t border-border pt-3"}>
+          {folio ? (
+            <span>Type / for blocks or select text to format.</span>
+          ) : (
+            <div className="flex gap-2">{save}{cancel}</div>
+          )}
           {deleteAction && (
-            <button
-              type="button"
-              className="editor-document-delete"
-              onClick={deleteAction.onDelete}
-              disabled={deleteAction.deleting}
-            >
+            <Button variant="danger" onClick={deleteAction.onDelete} disabled={deleteAction.deleting}>
               {deleteAction.deleting ? "deleting…" : "delete page"}
-            </button>
+            </Button>
           )}
         </div>
       </form>
