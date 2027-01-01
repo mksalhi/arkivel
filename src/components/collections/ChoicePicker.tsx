@@ -162,7 +162,7 @@ export function ChoicePicker({ id, label, options = [], selected, onPick, loadOp
         role="dialog"
         aria-label={`choose ${label}`}
         className="collections-choice-popover"
-        style={open ? undefined : { visibility: "hidden" }}
+        style={open ? undefined : { opacity: 0 }}
         onToggle={(event) => setOpen(event.currentTarget.matches(":popover-open"))}
         onKeyDown={(event) => {
           if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(true); }

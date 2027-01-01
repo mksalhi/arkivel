@@ -53,6 +53,8 @@ Find collections in the palette or search. Folio lists them in Browse or Chapter
 
 The table view uses the shared `DataTable` with 44px edit targets, compact property columns, a pinned header, and a pinned title column on desktop. It scrolls horizontally on narrow screens. Folio and Wiki use the same structure and editing behavior with their own surface tokens.
 
+In Folio, switch between a grid and a list on the collections index. The toolbar opens filters, properties and new items in a sheet. On phones, dates with items have a dot. Tap a date to see its items or add one if you have permission.
+
 Collection choice fields use a shared searchable label picker: option colors stay consistent in cells, forms, filters, and property settings. Arrow keys and Enter select an option; Escape dismisses the picker and returns focus. Multiple selections remain open while saving, and page/relation searches distinguish loading, empty results, and retryable errors. Text and number cells save on blur or Enter; Escape cancels their draft. Dates retain the native date input.
 
 ## course workspace and course-sync import

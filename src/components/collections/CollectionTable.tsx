@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { Button, DataTable, EmptyState, Field, IconButton, Input } from "@/components/ui";
+import { CalendarDays, Columns3, List, Settings2, SlidersHorizontal, Table2 } from "lucide-react";
+import { useFolio } from "@/components/SkinContext";
+import { Button, DataTable, EmptyState, Field, IconButton, Input, Sheet } from "@/components/ui";
 import { NavIcon, PagesIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { plural } from "@/lib/utils";
 import type { IconName } from "@/modules/types";
 import type { CollectionDTO, ItemDTO, ItemPage, PersonOption, ViewDTO } from "@/modules/collections/model";
 import {
@@ -47,9 +50,14 @@ function viewHref(slug: string, view: ViewDTO) {
     ? `/collections/${encodeURIComponent(slug)}`
     : `/collections/${encodeURIComponent(slug)}/${encodeURIComponent(view.slug)}`;
 }
-export function itemHref(slug: string, itemId: string) {
-  return `/collections/${encodeURIComponent(slug)}/items/${encodeURIComponent(itemId)}`;
-}
+
+const PANEL_TITLES = { properties: "Properties", view: "View settings", "new-view": "New view", "new-item": "New item" };
+const VIEW_ICONS = {
+  table: <Table2 size={17} aria-hidden />,
+  board: <Columns3 size={17} aria-hidden />,
+  calendar: <CalendarDays size={17} aria-hidden />,
+  list: <List size={17} aria-hidden />,
+};
 
 const COLUMN_WIDTHS: Record<PropertyDefinition["type"], number> = {
   title: 18,
@@ -80,6 +88,7 @@ const PROPERTY_ICONS: Partial<Record<PropertyDefinition["type"], IconName>> = {
 /** All four layouts use the same items, saved view rules, and property editors. */
 export function CollectionTable({ collection, view: initialView, page, users, canEdit, importAction }: Props) {
   const router = useRouter();
+  const folio = useFolio();
   const [schema, setSchema] = useState<PropertySchema>(collection.schema);
   const [views, setViews] = useState<ViewDTO[]>(collection.views);
   const [view, setView] = useState<ViewDTO>(initialView);
@@ -89,11 +98,10 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
   const [hasMore, setHasMore] = useState(page.hasMore);
   const [nextPage, setNextPage] = useState(page.page + 1);
   const [loadError, setLoadError] = useState("");
-  const [panel, setPanel] = useState<"properties" | "view" | "new-view" | null>(null);
+  const [panel, setPanel] = useState<keyof typeof PANEL_TITLES | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [query, setQuery] = useState("");
   const [referenceLabels, setReferenceLabels] = useState<Record<string, string>>({});
-  const [newOpen, setNewOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newProperties, setNewProperties] = useState<PropertyValues>({});
   const [creating, setCreating] = useState(false);
@@ -139,6 +147,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
   );
   const columns = [...(title ? [title] : []), ...result.columns.filter((property) => property.type !== "title")];
   const cardProperties = columns.filter((property) => property.type !== "title");
+  const propertiesWidth = cardProperties.reduce((width, property) => width + COLUMN_WIDTHS[property.type], 0);
 
   useEffect(() => {
     let cancelled = false;
@@ -210,7 +219,8 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
 
   const openNew = (properties: PropertyValues = {}) => {
     setNewProperties(properties);
-    setNewOpen(true);
+    setStatus(null);
+    setPanel("new-item");
     requestAnimationFrame(() => {
       newTitleRef.current?.focus();
       newTitleRef.current?.scrollIntoView({ block: "nearest" });
@@ -288,8 +298,9 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
       disabled={savingItems.has(item.id)}
     />
   );
+  const itemHref = (id: string) => `/collections/${encodeURIComponent(collection.slug)}/items/${encodeURIComponent(id)}`;
   const renderTitle = (item: ItemDTO) => (
-    <Link href={itemHref(collection.slug, item.id)} className="collections-item-link" title={item.title}>
+    <Link href={itemHref(item.id)} className="collections-item-link" title={item.title}>
       <PagesIcon />
       <span>{item.title}</span>
     </Link>
@@ -325,67 +336,16 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
     </article>
   );
 
-  return (
-    <div className="collections-view">
-      <div className="collections-toolbar">
-        <nav className="collections-view-tabs" aria-label="collection views">
-          {(views.length ? views : [view]).map((entry) => (
-            <Link
-              key={entry.id || entry.slug}
-              href={viewHref(collection.slug, entry)}
-              className={clsx("collections-view-tab", entry.id === view.id && "collections-view-tab-active")}
-              aria-current={entry.id === view.id ? "page" : undefined}
-            >
-              <NavIcon name={entry.kind === "table" ? "table" : entry.kind === "board" ? "inbox" : "pages"} />
-              {entry.name}
-            </Link>
-          ))}
-          {canEdit && (
-            <IconButton
-              label="add view"
-              aria-expanded={panel === "new-view"}
-              onClick={() => setPanel(panel === "new-view" ? null : "new-view")}
-            >
-              <PlusIcon />
-            </IconButton>
-          )}
-        </nav>
-        <div className="collections-toolbar-actions">
-          {canEdit && (
-            <Button aria-expanded={panel === "view"} onClick={() => setPanel(panel === "view" ? null : "view")}>
-              filter{view.config.filters.length ? ` · ${view.config.filters.length}` : ""} / sort
-            </Button>
-          )}
-          {canEdit && (
-            <Button aria-expanded={panel === "properties"} onClick={() => setPanel(panel === "properties" ? null : "properties")}>
-              properties
-            </Button>
-          )}
-          {importAction}
-          {canEdit && (
-            <Button variant="primary" onClick={() => openNew()}>
-              <PlusIcon />
-              new
-            </Button>
-          )}
-        </div>
-      </div>
-      <div className="collections-view-context">
-        <label className="collections-search">
-          <SearchIcon />
-          <Input
-            type="search"
-            aria-label={`search ${collection.name}`}
-            placeholder="search items…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <span className="collections-count" role="status">
-          {hasMore ? `${items.length} of ${total} loaded` : `${result.items.length} of ${total} items`}
-        </span>
-      </div>
-      {panel === "new-view" && canEdit && (
+  const filters = view.config.filters.length;
+  const filterCount = filters ? ` · ${filters}` : "";
+  const filterLabel = folio ? `Filter & sort${filterCount}` : `filter${filterCount} / sort`;
+  const closePanel = () => {
+    setPanel(null);
+    setStatus(null);
+  };
+  const editor = (
+    <>
+      {panel === "new-view" && (
         <form
           className="collections-panel collections-new-view"
           aria-label="new view"
@@ -395,7 +355,9 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
           }}
         >
           <Input
-            autoFocus
+            autoFocus={!folio}
+            required
+            pattern=".*\S.*"
             aria-label="view name"
             placeholder="view name"
             value={viewName}
@@ -406,20 +368,21 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
             selected={[viewKind]}
             options={VIEW_KINDS.map((id) => ({ id, label: id }))}
             onPick={(option) => {
-              if (option) setViewKind(option.id as ViewKind);
+              const kind = VIEW_KINDS.find(id => id === option?.id);
+              if (kind) setViewKind(kind);
             }}
             clearable={false}
           />
-          <Button type="submit" variant="primary" disabled={addingView || !viewName.trim()}>
+          <Button type="submit" variant="primary" disabled={addingView}>
             {addingView ? "creating…" : "create view"}
           </Button>
-          <Button onClick={() => setPanel(null)}>cancel</Button>
+          <Button onClick={closePanel}>cancel</Button>
         </form>
       )}
-      {panel === "properties" && canEdit && (
-        <PropertiesPanel collectionId={collection.id} schema={schema} onSaved={onSchemaSaved} onClose={() => setPanel(null)} />
+      {panel === "properties" && (
+        <PropertiesPanel collectionId={collection.id} schema={schema} onSaved={onSchemaSaved} onClose={closePanel} />
       )}
-      {panel === "view" && canEdit && (
+      {panel === "view" && (
         <ViewSettingsPanel
           collectionId={collection.id}
           schema={schema}
@@ -430,10 +393,10 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
             router.push(`/collections/${encodeURIComponent(collection.slug)}`);
             router.refresh();
           }}
-          onClose={() => setPanel(null)}
+          onClose={closePanel}
         />
       )}
-      {newOpen && canEdit && (
+      {panel === "new-item" && (
         <form
           className="collections-panel collections-create"
           aria-label="new item"
@@ -446,7 +409,9 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
             <PagesIcon />
             <Input
               ref={newTitleRef}
-              autoFocus
+              autoFocus={!folio}
+              required
+              pattern=".*\S.*"
               aria-label="new item title"
               placeholder="untitled"
               value={newTitle}
@@ -471,14 +436,96 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
               ))}
           </div>
           <div className="collections-panel-footer">
-            <Button variant="primary" type="submit" disabled={creating || !newTitle.trim()}>
+            <Button variant="primary" type="submit" disabled={creating}>
               {creating ? "adding…" : "add item"}
             </Button>
-            <Button onClick={() => setNewOpen(false)}>close</Button>
+            <Button onClick={closePanel}>close</Button>
             <span className="ui-muted">add another without leaving this view.</span>
           </div>
         </form>
       )}
+    </>
+  );
+
+  return (
+    <div className="collections-view">
+      <div className="collections-toolbar">
+        <nav className="collections-view-tabs" aria-label="collection views">
+          {(views.length ? views : [view]).map((entry) => (
+            <Link
+              key={entry.id || entry.slug}
+              href={viewHref(collection.slug, entry)}
+              className={clsx("collections-view-tab", entry.id === view.id && "collections-view-tab-active")}
+              aria-current={entry.id === view.id ? "page" : undefined}
+            >
+              {folio ? VIEW_ICONS[entry.kind] : <NavIcon name={entry.kind === "table" ? "table" : entry.kind === "board" ? "inbox" : "pages"} />}
+              <span>{entry.name}</span>
+            </Link>
+          ))}
+          {canEdit && (
+            <IconButton
+              label="add view"
+              aria-haspopup={folio ? "dialog" : undefined}
+              aria-expanded={panel === "new-view"}
+              onClick={() => setPanel(panel === "new-view" ? null : "new-view")}
+            >
+              <PlusIcon />
+            </IconButton>
+          )}
+        </nav>
+        <div className="collections-toolbar-actions">
+          {canEdit && (
+            <Button
+              aria-label={filterLabel}
+              title={filterLabel}
+              aria-haspopup={folio ? "dialog" : undefined}
+              aria-expanded={panel === "view"}
+              onClick={() => setPanel(panel === "view" ? null : "view")}
+            >
+              {folio && <SlidersHorizontal size={17} aria-hidden />}<span>{filterLabel}</span>
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              aria-label="properties"
+              title="Properties"
+              aria-haspopup={folio ? "dialog" : undefined}
+              aria-expanded={panel === "properties"}
+              onClick={() => setPanel(panel === "properties" ? null : "properties")}
+            >
+              {folio && <Settings2 size={18} aria-hidden />}<span>properties</span>
+            </Button>
+          )}
+          {importAction}
+          {canEdit && (
+            <Button variant="primary" aria-haspopup={folio ? "dialog" : undefined} onClick={() => openNew()}>
+              <PlusIcon />
+              {folio ? "New item" : "new"}
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="collections-view-context">
+        <label className="collections-search">
+          <SearchIcon />
+          <Input
+            type="search"
+            aria-label={`search ${collection.name}`}
+            placeholder={folio ? "Search items" : "search items…"}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <span className="collections-count" role="status">
+          {hasMore ? `${items.length} of ${total} loaded` : folio && result.items.length === total ? plural(total, "item", "items") : `${result.items.length} of ${total} items`}
+        </span>
+      </div>
+      {panel && canEdit && (folio ? (
+        <Sheet title={PANEL_TITLES[panel]} label={PANEL_TITLES[panel]} close={closePanel}>
+          {editor}
+          {status?.tone === "error" && <p role="alert" className="ui-field-error">{status.text}</p>}
+        </Sheet>
+      ) : editor)}
       {loadError && (
         <div className="collections-load-error" role="alert">
           <span>some items could not load. filters and counts are incomplete. {loadError}</span>
@@ -529,7 +576,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
           <CollectionCalendar
             items={result.items}
             property={dateProperty}
-            slug={collection.slug}
+            itemHref={itemHref}
             canEdit={canEdit}
             onNew={(day) => openNew({ [dateProperty.id]: day })}
           />
@@ -586,7 +633,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
           <DataTable
             className="collections-table"
             aria-label={`${collection.name} table`}
-            style={{ minWidth: `${columns.reduce((width, property) => width + COLUMN_WIDTHS[property.type], 0)}rem` }}
+            style={{ minWidth: `calc(${propertiesWidth}rem + var(--collection-title-width, ${COLUMN_WIDTHS.title}rem))` }}
           >
             <colgroup>
               {columns.map((property) => (
@@ -617,7 +664,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
           </DataTable>
         </div>
       )}
-      {canEdit && view.kind !== "board" && (view.kind === "calendar" || result.items.length > 0) && (
+      {!folio && canEdit && view.kind !== "board" && (view.kind === "calendar" || result.items.length > 0) && (
         <Button className="collections-add-item" onClick={() => openNew()}>
           <PlusIcon />
           new item
@@ -625,7 +672,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
       )}
       <div className="collections-status-row">
         <p className={clsx("collections-status", status?.tone === "error" && "collections-status-error")} aria-live="polite">
-          {status?.text ?? (canEdit ? "click a property to edit · open an item for its full details" : "open an item for its full details")}
+          {status?.text ?? (!folio && (canEdit ? "click a property to edit · open an item for its full details" : "open an item for its full details"))}
         </p>
       </div>
     </div>

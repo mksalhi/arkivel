@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FileUp } from "lucide-react";
+import { useFolio } from "@/components/SkinContext";
 import { Button, DataTable, Field, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import type { CourseSyncReport } from "@/modules/collections/course-sync";
@@ -9,6 +11,7 @@ import { api, describeFailure } from "./api";
 
 /** Preview and apply the course scraper's existing metadata export. */
 export function CourseSyncImport({ collectionId }: { collectionId: string }) {
+  const folio = useFolio();
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const { addToast } = useToast();
@@ -59,7 +62,9 @@ export function CourseSyncImport({ collectionId }: { collectionId: string }) {
 
   return (
     <>
-      <Button onClick={() => dialog.current?.showModal()}>import course data</Button>
+      <Button aria-haspopup="dialog" aria-label="import course data" title="Import course data" onClick={() => dialog.current?.showModal()}>
+        {folio && <FileUp size={18} aria-hidden />}<span>import course data</span>
+      </Button>
       <dialog
         ref={dialog}
         className="modal collections-import-dialog"
