@@ -1,6 +1,8 @@
 "use client";
 
+import { useAdmin } from "@/components/AdminContext";
 import { useState, useEffect } from "react";
+import { SignInPage } from "@/components/SignInPage";
 import { EmptyState, IndexList, IndexRow, LoadingState, Page, PageHeader, Select } from "@/components/ui";
 import { formatDate, plural } from "@/lib/utils";
 import { TRAIL_ROOTS } from "@/lib/trail";
@@ -20,6 +22,10 @@ type User = {
 const ROLES = ["viewer", "editor", "admin"] as const;
 
 export default function AdminUsersPage() {
+  return useAdmin() ? <AdminUsers /> : <SignInPage admin trail={TRAIL} />;
+}
+
+function AdminUsers() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -55,15 +61,16 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <Page trail={TRAIL}>
-      <PageHeader title="users" description="everyone with an account and the role they hold." />
+    <Page trail={TRAIL} width="narrow">
+      <PageHeader title="users" description="Open a member’s profile or change their role." />
       {error && <p className="ui-field-error" role="alert">{error}</p>}
       {loading ? <LoadingState /> : users.length ? (
         <IndexList aria-label="users">
           {users.map((user) => (
             <IndexRow
               key={user.id}
-              title={user.displayName ? `${user.displayName} · @${user.username}` : user.username}
+              href={`/users/${encodeURIComponent(user.username)}`}
+              title={user.displayName && user.displayName !== user.username ? `${user.displayName} · @${user.username}` : user.username}
               detail={<>
                 {user.email} · joined {formatDate(user.createdAt)}
                 <br />

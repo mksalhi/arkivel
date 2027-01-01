@@ -1,44 +1,37 @@
+import { ArrowRightLeft, FileInput, History, LibraryBig, Settings2, Tags, Users } from "lucide-react";
 import { isAdmin } from "@/lib/auth";
 import { isModuleEnabled } from "@/modules/enabled";
 import { preset } from "@/presets";
-import { EmptyState, IndexList, IndexRow, LinkButton, Page, PageHeader, Section } from "@/components/ui";
+import { SignInPage } from "@/components/SignInPage";
+import { IndexList, IndexRow, Page, PageHeader, Section } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 export default async function AdminPage() {
   const admin = await isAdmin();
-  const showImport = admin && (preset.shell === "media" || await isModuleEnabled("import"));
+  if (!admin) return <SignInPage admin trail={[TRAIL_ROOTS.admin]} />;
+  const showImport = (preset.shell === "media" || await isModuleEnabled("import"));
 
   return (
     <Page trail={[TRAIL_ROOTS.admin]} width="narrow">
       <PageHeader title="admin" />
 
-      {!admin ? (
-        <EmptyState
-          title="admin access required"
-          description="log in as an administrator to continue."
-          actions={<LinkButton href="/login" variant="primary">log in</LinkButton>}
-        />
-      ) : (
-        <>
-          <Section title="instance">
-            <IndexList>
-              <IndexRow href="/admin/setup" title="setup" detail="add collections from presets and manage modules" />
-              <IndexRow href="/admin/users" title="users" detail="review accounts and change roles" />
-              <IndexRow href="/admin/audit-log" title="audit log" detail="review and export administrator activity" />
-            </IndexList>
-          </Section>
-          <Section title="library">
-            <IndexList>
-              <IndexRow href="/admin/categories" title="spaces" detail="organize the library tree and merge spaces" />
-              <IndexRow href="/admin/tags" title="tags" detail="rename tags and change their colors" />
-              <IndexRow href="/admin/redirects" title="redirects" detail="send old page links to a new address" />
-              {showImport && (
-                <IndexRow href="/import" title="import" detail={preset.shell === "media" ? "bring titles into your library" : "bring existing pages into your library"} />
-              )}
-            </IndexList>
-          </Section>
-        </>
-      )}
+      <Section title="instance">
+        <IndexList>
+          <IndexRow icon={<Settings2 size={19} />} href="/admin/setup" title="Setup" detail="Add collections from presets and manage modules" />
+          <IndexRow icon={<Users size={19} />} href="/admin/users" title="Users" detail="Review accounts and change roles" />
+          <IndexRow icon={<History size={19} />} href="/admin/audit-log" title="Audit log" detail="Review and export administrator activity" />
+        </IndexList>
+      </Section>
+      <Section title="library">
+        <IndexList>
+          <IndexRow icon={<LibraryBig size={19} />} href="/admin/categories" title="Spaces" detail="Organize the library and merge spaces" />
+          <IndexRow icon={<Tags size={19} />} href="/admin/tags" title="Tags" detail="Rename tags and change their colors" />
+          <IndexRow icon={<ArrowRightLeft size={19} />} href="/admin/redirects" title="Redirects" detail="Send old links to a new address" />
+          {showImport && (
+            <IndexRow icon={<FileInput size={19} />} href="/import" title="Import" detail={preset.shell === "media" ? "Bring titles into your library" : "Bring existing pages into your library"} />
+          )}
+        </IndexList>
+      </Section>
     </Page>
   );
 }

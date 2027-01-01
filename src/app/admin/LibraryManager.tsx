@@ -2,8 +2,9 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { PlusIcon } from "@/components/icons";
-import { Button, EmptyState, Field, IconButton, IndexList, IndexRow, Input, Section, Select, Textarea } from "@/components/ui";
+import { CornerDownRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { useFolio } from "@/components/SkinContext";
+import { BookCover, Button, EmptyState, Field, IconButton, IndexList, IndexRow, Input, Section, Select, Sheet, Textarea } from "@/components/ui";
 import { plural } from "@/lib/utils";
 
 type Entry = {
@@ -43,6 +44,7 @@ function TagColor({ initial }: { initial: string }) {
           placeholder="#36c"
           className="max-w-24"
         />
+        {color && <span className="size-5 rounded-full border border-border-light" style={{ backgroundColor: color }} />}
         <div className="flex flex-wrap">
           {["#36c", "#2a7", "#c33", "#e90", "#808", "#069", "#666", "#333"].map((value) => (
             <IconButton key={value} label={`use color ${value}`} aria-pressed={color === value} onClick={() => setColor(value)}>
@@ -50,7 +52,6 @@ function TagColor({ initial }: { initial: string }) {
             </IconButton>
           ))}
         </div>
-        {color && <span className="size-5 rounded-full border border-border-light" style={{ backgroundColor: color }} />}
       </div>
     </Field>
   );
@@ -58,6 +59,7 @@ function TagColor({ initial }: { initial: string }) {
 
 export default function LibraryManager({ kind, entries }: { kind: "space" | "tag"; entries: Entry[] }) {
   const router = useRouter();
+  const folio = useFolio();
   const [pending, startTransition] = useTransition();
   const [editor, setEditor] = useState<Entry | "new" | null>(null);
   const [filter, setFilter] = useState("");
@@ -142,78 +144,93 @@ export default function LibraryManager({ kind, entries }: { kind: "space" | "tag
     }
   }
 
+  const title = `${editing ? "Edit" : "New"} ${kind}`;
+  const close = () => openEditor(null);
+  const form = editor && (
+    <form
+      key={editing?.id ?? "new"}
+      onSubmit={save}
+      onKeyDown={event => { if (!folio && event.key === "Escape") close(); }}
+      inert={pending}
+      className="grid gap-3"
+    >
+      {!folio && <h3 className="text-sm font-medium text-heading">{title}</h3>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="name" htmlFor={`${kind}-name`}>
+          <Input id={`${kind}-name`} name="name" defaultValue={editing?.name} autoFocus={!folio} required />
+        </Field>
+        <Field label="parent" htmlFor={`${kind}-parent`}>
+          <Select id={`${kind}-parent`} name="parentId" defaultValue={editing?.parentId ?? ""}>
+            <option value="">none (top-level)</option>
+            {treeRows(entries, editing?.id).map(({ entry, depth }) => (
+              <option key={entry.id} value={entry.id}>
+                {"\u00A0".repeat(depth * 4)}{depth > 0 ? "└ " : ""}{entry.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      {kind === "space" ? (
+        <>
+          <Field label="description" htmlFor="space-description">
+            <Textarea id="space-description" name="description" defaultValue={editing?.description ?? ""} />
+          </Field>
+          <Field label="cover image URL (optional)" htmlFor="space-cover-image">
+            <Input id="space-cover-image" name="coverImage" type="url" defaultValue={editing?.coverImage ?? ""} placeholder="https://…" />
+          </Field>
+        </>
+      ) : <TagColor initial={editing?.color ?? ""} />}
+      {error && <p className="ui-field-error" role="alert">{error}</p>}
+      <div className="account-actions flex gap-3">
+        <Button type="submit" disabled={pending} variant="primary">{editing ? "Save" : "Create"}</Button>
+        <Button onClick={close}>Cancel</Button>
+      </div>
+    </form>
+  );
+
   return (
     <fieldset className="grid min-w-0 gap-8" disabled={pending} aria-busy={pending}>
-      <Section
-        title={`manage ${kind}s`}
-        actions={!editor && <Button onClick={() => openEditor("new")}><PlusIcon />new {kind}</Button>}
-      >
-        <Input
-          type="search"
-          aria-label={`filter ${kind}s`}
-          placeholder={`filter ${kind}s…`}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          className="max-w-64"
-        />
-        {editor && (
-          <form
-            key={editing?.id ?? "new"}
-            onSubmit={save}
-            onKeyDown={(event) => { if (event.key === "Escape") openEditor(null); }}
-            className="grid gap-3 pb-3"
-          >
-            <h3 className="text-sm font-medium text-heading">{editing ? "edit" : "new"} {kind}</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="name" htmlFor={`${kind}-name`}>
-                <Input id={`${kind}-name`} name="name" defaultValue={editing?.name} autoFocus required />
-              </Field>
-              <Field label="parent" htmlFor={`${kind}-parent`}>
-                <Select id={`${kind}-parent`} name="parentId" defaultValue={editing?.parentId ?? ""}>
-                  <option value="">none (top-level)</option>
-                  {treeRows(entries, editing?.id).map(({ entry, depth }) => (
-                    <option key={entry.id} value={entry.id}>
-                      {"\u00A0".repeat(depth * 4)}{depth > 0 ? "└ " : ""}{entry.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-            {kind === "space" ? (
-              <>
-                <Field label="description" htmlFor="space-description">
-                  <Textarea id="space-description" name="description" defaultValue={editing?.description ?? ""} />
-                </Field>
-                <Field label="cover image url (optional banner)" htmlFor="space-cover-image">
-                  <Input id="space-cover-image" name="coverImage" type="url" defaultValue={editing?.coverImage ?? ""} placeholder="https://…" />
-                </Field>
-              </>
-            ) : <TagColor initial={editing?.color ?? ""} />}
-            <div className="flex gap-3">
-              <Button type="submit" variant="primary">{editing ? "save" : "create"}</Button>
-              <Button onClick={() => openEditor(null)}>cancel</Button>
-            </div>
-          </form>
-        )}
-        {error && <p className="ui-field-error" role="alert">{error}</p>}
+      <Section aria-label={`manage ${kind}s`}>
+        <div className="flex items-center justify-between gap-3">
+          <Input
+            type="search"
+            aria-label={`filter ${kind}s`}
+            placeholder={`Filter ${kind}s…`}
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            className="min-w-0 max-w-80"
+          />
+          {(folio || !editor) && <Button variant="primary" className="shrink-0" onClick={() => openEditor("new")}>
+            <Plus size={17} aria-hidden /> New {kind}
+          </Button>}
+        </div>
+        {editor && (folio
+          ? <Sheet title={title} label={title} close={close}>{form}</Sheet>
+          : form)}
+        {!editor && error && <p className="ui-field-error" role="alert">{error}</p>}
         {success && <p className="ui-muted" role="status">{success}</p>}
         {rows.length ? (
-          <IndexList aria-label={`${kind}s`}>
+          <IndexList className="admin-entries" aria-label={`${kind}s`}>
             {rows.map(({ entry, depth }) => (
               <IndexRow
                 key={entry.id}
                 title={entry.name}
-                icon={depth > 0 && <span style={{ paddingInlineStart: `${(depth - 1) * 0.75}rem` }}>└</span>}
+                icon={(depth > 0 || (folio && kind === "space")) && (
+                  <span className="flex items-center gap-1">
+                    {depth > 0 && <CornerDownRight size={15} style={{ marginInlineStart: `min(${(depth - 1) * 0.75}rem, 4vw)` }} />}
+                    {folio && kind === "space" && entry.slug && <BookCover title={entry.name} slug={entry.slug} image={entry.coverImage} />}
+                  </span>
+                )}
                 detail={<>
                   {kind === "tag" && entry.color && (
                     <span className="me-1 inline-block size-3 rounded-full" style={{ backgroundColor: entry.color }} />
                   )}
-                  {[entry.slug, entry.color, entry.description, plural(entry._count.articles, "page", "pages")].filter(Boolean).join(" · ")}
+                  {[kind === "tag" && entry.slug !== entry.name && entry.slug, entry.color, entry.description, plural(entry._count.articles, "page", "pages")].filter(Boolean).join(" · ")}
                 </>}
                 meta={
-                  <div className="admin-actions flex gap-2">
-                    <Button disabled={!!editor} aria-label={`edit ${entry.name}`} onClick={() => openEditor(entry)}>edit</Button>
-                    <Button disabled={!!editor} aria-label={`delete ${entry.name}`} variant="danger" onClick={() => remove(entry)}>delete</Button>
+                  <div className="flex gap-1">
+                    <IconButton disabled={!folio && !!editor} label={`edit ${entry.name}`} onClick={() => openEditor(entry)}><Pencil size={17} aria-hidden /></IconButton>
+                    <IconButton disabled={!folio && !!editor} label={`delete ${entry.name}`} className="text-danger" onClick={() => remove(entry)}><Trash2 size={17} aria-hidden /></IconButton>
                   </div>
                 }
               />

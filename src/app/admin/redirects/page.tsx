@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import { SignInPage } from "@/components/SignInPage";
 import prisma from "@/lib/prisma";
 import RedirectsManager from "./RedirectsManager";
 import { Page, PageHeader } from "@/components/ui";
@@ -10,18 +10,17 @@ export const dynamic = "force-dynamic";
 const TRAIL = [TRAIL_ROOTS.admin, { label: "redirects" }];
 
 export default async function AdminRedirectsPage() {
-  const admin = await isAdmin();
-  if (!admin) redirect("/login");
+  if (!await isAdmin()) return <SignInPage admin trail={TRAIL} />;
 
   const redirects = await prisma.redirect.findMany({
     orderBy: { createdAt: "desc" },
   });
 
   return (
-    <Page trail={TRAIL}>
+    <Page trail={TRAIL} width="narrow">
       <PageHeader
         title="redirects"
-        description="redirects are created automatically when an article slug is renamed. you can also add manual redirects here."
+        description="Renaming a page slug creates a redirect automatically. Add a redirect for any other old link."
       />
 
       <RedirectsManager redirects={redirects} />
