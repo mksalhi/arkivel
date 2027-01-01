@@ -41,7 +41,7 @@ Each target's README shows its exec command. Sign in and open **Admin → Setup*
 
 ## published image
 
-Every release publishes `ghcr.io/mohammed-alsalhi/arkivel:vX.Y.Z` built with the
+Every release publishes `ghcr.io/mksalhi/arkivel:vX.Y.Z` built with the
 default wiki preset and branding, plus a portable `.tar.gz` on the GitHub release.
 Use it when the defaults fit; build from source when you need other public
 values, because Next.js compiles them into the bundle.
