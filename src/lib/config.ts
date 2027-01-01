@@ -6,7 +6,7 @@ export const WIKI_SKINS = ["folio", "wiki", "editorial", "compact"] as const;
 export type WikiSkin = typeof WIKI_SKINS[number];
 
 export function resolveWikiSkin(value: string | undefined): WikiSkin {
-  return WIKI_SKINS.includes(value as WikiSkin) ? value as WikiSkin : "folio";
+  return WIKI_SKINS.find(skin => skin === value) ?? "folio";
 }
 
 function read(env: Env, key: string, fallback: string): string {
@@ -20,7 +20,7 @@ export function createConfig(env: Env) {
     name,
     version: packageJson.version,
     description: read(env, "NEXT_PUBLIC_ARKIVEL_DESCRIPTION", "A focused, self-hosted home for durable knowledge."),
-    welcomeText: read(env, "NEXT_PUBLIC_ARKIVEL_WELCOME_TEXT", `Welcome to ${name}.`),
+    welcomeText: read(env, "NEXT_PUBLIC_ARKIVEL_WELCOME_TEXT", ""),
     logo: read(env, "NEXT_PUBLIC_ARKIVEL_LOGO", "/brand/arkivel-logo.png"),
     logoMark: read(env, "NEXT_PUBLIC_ARKIVEL_LOGO_MARK", "/brand/arkivel-logo.svg"),
     appIcon: read(env, "NEXT_PUBLIC_ARKIVEL_APP_ICON", "/brand/arkivel-icon-512.png"),

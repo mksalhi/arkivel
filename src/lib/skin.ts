@@ -1,30 +1,29 @@
-import { WIKI_SKINS, type WikiSkin } from "./config";
+import { config, WIKI_SKINS, type WikiSkin } from "./config";
 
 export const SKINS: readonly WikiSkin[] = WIKI_SKINS;
 export const SKIN_COOKIE = "arkivel-skin";
 const SKIN_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 export const SKIN_LABELS: Record<WikiSkin, { name: string; description: string }> = {
-  editorial: { name: "editorial", description: "warm paper, generous reading space, and expressive serif typography" },
-  compact: { name: "compact", description: "a dense workspace with a narrow rail, wide tables, and crisp blue accents" },
+  editorial: { name: "editorial", description: "warm paper and a spacious serif text column" },
+  compact: { name: "compact", description: "tight rows and wide tables for scanning lists" },
   folio: {
     name: "folio",
-    description: "centered pages, a collapsible sidebar and a reading outline",
+    description: "illustrated books, bottom tabs on phones and a focus mode",
   },
   wiki: {
     name: "wiki",
-    description: "classic wiki with the traditional palette, borders, and tables",
+    description: "blue links, framed tables and a classic toolbar",
   },
 };
 
 export function isWikiSkin(value: unknown): value is WikiSkin {
-  return typeof value === "string" && (SKINS as readonly string[]).includes(value);
+  return SKINS.some(skin => skin === value);
 }
 
-/** Switch the live document to a skin and persist it in the skin cookie. */
-export function applySkin(skin: WikiSkin) {
-  document.documentElement.setAttribute("data-skin", skin);
-  document.cookie = `${SKIN_COOKIE}=${skin}; path=/; max-age=${SKIN_COOKIE_MAX_AGE}; samesite=lax`;
+export function applySkin(skin: WikiSkin | "") {
+  document.documentElement.dataset.skin = skin || config.wikiSkin;
+  document.cookie = `${SKIN_COOKIE}=${skin}; path=/; max-age=${skin ? SKIN_COOKIE_MAX_AGE : 0}; samesite=lax`;
 }
 
 export function currentSkin(): WikiSkin {

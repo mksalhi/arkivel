@@ -1,188 +1,75 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { BookOpen, FileInput, Files, History, KeyRound, PencilLine, Plug } from "lucide-react";
 import { DocsText } from "@/components/DocsText";
-import {
-  InlineCode,
-  LinkButton,
-  Notice,
-  Page,
-  PageHeader,
-  SectionPanel,
-} from "@/components/ui";
+import { Disclosure, InlineCode, LinkButton, Notice, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { getEnabledModules } from "@/modules/enabled";
 import { MODULES } from "@/modules/registry";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "help",
-  description: "a practical guide to the focused arkivel wiki.",
+export const metadata = {
+  title: "Help",
+  description: "Find a page, write a draft or compare earlier versions.",
 };
 
 export default async function HelpPage() {
   const enabled = new Set(await getEnabledModules());
-  const has = (id: (typeof MODULES)[number]["id"]) => enabled.has(id);
-  // The "find" list composes from the registry: every enabled module with help copy adds a step.
-  const moduleHelp = MODULES.filter((module) => enabled.has(module.id) && module.docs.help);
-
+  const guides = MODULES.filter(({ id, docs }) => enabled.has(id) && docs.help);
   return (
-    <Page trail={[TRAIL_ROOTS.reference, { label: "help" }]}>
+    <Page width="narrow" trail={[TRAIL_ROOTS.library, { label: "Help" }]}>
       <PageHeader
-        kicker="reference"
-        title="help"
-        description="the shortest path through the retained arkivel wiki."
-        actions={
-          <>
-            <LinkButton href="/features">features</LinkButton>
-            {has("api") && <LinkButton href="/api-docs">api reference</LinkButton>}
-          </>
-        }
+        title="Help"
+        description={metadata.description}
+        actions={<>
+          <LinkButton href="/features">Features</LinkButton>
+          {enabled.has("api") && <LinkButton href="/api-docs">API reference</LinkButton>}
+        </>}
       />
-
-      <div className="space-y-4 text-[13px]">
-        <SectionPanel title="browse and search" bodyClassName="space-y-3">
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
-              open <Link href="/">home</Link> for recently updated pages or{" "}
-              <Link href="/articles">all pages</Link> for the complete index.
-            </li>
-            <li>
-              press <InlineCode>⌘K</InlineCode> (<InlineCode>ctrl K</InlineCode> on windows and linux) or
-              click the search field in the left rail to open the command palette: find pages, jump to
-              any section, or toggle the theme and skin. the full <Link href="/search">search page</Link>{" "}
-              accepts the same query and shows matching pages.
-            </li>
-            <li>
-              browse the category tree from <Link href="/categories">categories</Link> or browse labels
-              from <Link href="/tags">tags</Link>.
-            </li>
-            {moduleHelp.map((module) => (
-              <li key={module.id}>
-                <DocsText text={module.docs.help as string} />
-              </li>
-            ))}
-          </ol>
-        </SectionPanel>
-
-        <SectionPanel title="write a page" bodyClassName="space-y-3">
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
-              <Link href="/login">log in</Link> with an administrator account when authentication is enabled.
-            </li>
-            <li>
-              open <Link href="/articles/new">new page</Link>, add a title, and write. in folio the page is the editor:
-              type <InlineCode>/</InlineCode> on an empty line for blocks and select text to format; the wiki
-              skin shows a framed form with a toolbar. <InlineCode>⌘S</InlineCode> saves.
-            </li>
-            <li>
-              use headings, lists, links, wiki links, tables and code blocks.{has("assets") && " upload images from the editor."}
-            </li>
-            <li>
-              choose one category, any useful tags, and a draft, review, or published status, then save.
-            </li>
-          </ol>
-          <Notice>
-            the editor keeps an in-browser draft while you work. saving an edit records the previous
-            page as a revision.
-          </Notice>
-        </SectionPanel>
-
-        <SectionPanel title="history, diff, and blame" bodyClassName="space-y-3">
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
-              open a page&apos;s history at <InlineCode>/articles/:slug/history</InlineCode>.
-            </li>
-            <li>
-              select an old and new revision, then compare them. the diff supports line and inline views.
-            </li>
-            <li>
-              open <InlineCode>/articles/:slug/blame</InlineCode> to see which revision introduced each paragraph.
-            </li>
-          </ol>
-        </SectionPanel>
-
-        {has("import") && (
-          <SectionPanel title="import" bodyClassName="space-y-3">
-            <ol className="list-decimal space-y-2 pl-5">
-              <li>
-                as an administrator, open <Link href="/import">import</Link> and select one or more local files.
-              </li>
-              <li>
-                use markdown (<InlineCode>.md</InlineCode>), text (<InlineCode>.txt</InlineCode>), html{" "}
-                (<InlineCode>.html</InlineCode>), json (<InlineCode>.json</InlineCode>), or mediawiki xml{" "}
-                (<InlineCode>.xml</InlineCode>). the form posts them to{" "}
-                <InlineCode>/api/articles/import</InlineCode>.
-              </li>
-              <li>
-                for notion, open <Link href="/import/notion">the notion importer</Link> and provide an
-                integration token plus page id. it creates one draft page.
-              </li>
-              <li>
-                for obsidian, open <Link href="/import/obsidian">the obsidian importer</Link> and upload
-                one markdown file or a zipped vault. front matter and wiki links are preserved in draft pages.
-              </li>
-            </ol>
-            <p className="text-muted">
-              json may contain one article object or an array. a mediawiki xml export may create more than
-              one page, so the results list can be longer than the uploaded file list.
-            </p>
-          </SectionPanel>
-        )}
-
-        {(has("assets") || has("export")) && (
-          <SectionPanel title="assets and export" bodyClassName="space-y-3">
-            <ul className="list-disc space-y-2 pl-5">
-              {has("assets") && (
-                <li>
-                  use the <Link href="/assets">asset library</Link> to upload, filter, inspect, and reuse files.
-                </li>
-              )}
-              {has("export") && (
-                <li>
-                  use <Link href="/export">export</Link> to download the whole wiki or one category as
-                  markdown or a zip archive.
-                </li>
-              )}
-            </ul>
-          </SectionPanel>
-        )}
-
-        <SectionPanel title="accounts and admin" bodyClassName="space-y-3">
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              create an account at <Link href="/register">register</Link> or return through{" "}
-              <Link href="/login">log in</Link>.
-            </li>
-            <li>
-              administrators can manage the instance in the <Link href="/admin">admin area</Link>.
-            </li>
-            <li>
-              manage accounts, spaces, tags, redirects and audit logs in admin. use <Link href="/admin/setup">setup</Link> to add collections and choose modules.
-            </li>
+      <div className="grid gap-3">
+        <Disclosure icon={<BookOpen />} title="Find and read pages" open>
+          <ul className="grid gap-3">
+            <li>Start at <Link href="/">home</Link> or open <Link href="/articles">all pages</Link>. Browse a <Link href="/categories">space</Link> by topic or follow a <Link href="/tags">tag</Link> across spaces.</li>
+            <li>Press <InlineCode>⌘K</InlineCode> or <InlineCode>Ctrl+K</InlineCode> to search, jump to a section or switch skins. Open <Link href="/search">search</Link> for the full results.</li>
+            <li>In Folio, open a cover and choose Start reading. Use Contents to jump to a heading. Choose Focus to hide navigation and press Escape to bring it back.</li>
+            <li>Outside the editor, press <InlineCode>⌘B</InlineCode> or <InlineCode>Ctrl+B</InlineCode> to open navigation.</li>
           </ul>
-        </SectionPanel>
-
-        {has("api") && (
-          <SectionPanel title="api v1" bodyClassName="space-y-3">
-            <p>
-              the public read-only v1 endpoints expose published content for{" "}
-              <InlineCode>/api/v1/articles</InlineCode>, <InlineCode>/api/v1/categories</InlineCode>,{" "}
-              <InlineCode>/api/v1/tags</InlineCode>, and <InlineCode>/api/v1/search</InlineCode>.
-            </p>
-            <ul className="list-disc space-y-2 pl-5">
-              <li>
-                read the generated <Link href="/api-docs">api reference</Link> for parameters and responses.
-              </li>
-              <li>
-                inspect the live <Link href="/api/v1/contract">contract</Link> or{" "}
-                <Link href="/api/v1/openapi.json">openapi json</Link> for machine-readable details.
-              </li>
-              <li>
-                use <Link href="/api/v1/sdk">client metadata</Link> for resource paths and request examples.
-              </li>
-            </ul>
-          </SectionPanel>
+        </Disclosure>
+        <Disclosure icon={<PencilLine />} title="Write a page">
+          <ol className="list-decimal grid gap-3 ps-5">
+            <li><Link href="/login">Log in</Link> as an administrator. Open <Link href="/articles/new">New page</Link> and enter a title.</li>
+            <li>In Folio, type <InlineCode>/</InlineCode> on an empty line to insert a block. Select text to format it. Type <InlineCode>[[</InlineCode> to link another page.</li>
+            <li>Open Page details to choose a space and tags. Set the status to draft, review or published.</li>
+            <li>Press <InlineCode>⌘S</InlineCode> or <InlineCode>Ctrl+S</InlineCode> to save.</li>
+          </ol>
+          <Notice>The editor keeps a draft in this browser. Saving an edit adds the previous version to the page history.</Notice>
+        </Disclosure>
+        <Disclosure icon={<History />} title="Compare revisions">
+          <p>Open History on the page. Pick a version in each column, From and To, then choose Compare. Switch between Line and Inline to see how the text changed.</p>
+          <p>Choose Attribution in Folio to find the earliest saved version of a paragraph. Follow View revision to return to that entry in the history.</p>
+        </Disclosure>
+        {enabled.has("import") && (
+          <Disclosure icon={<FileInput />} title="Import existing pages">
+            <p>Administrators can <Link href="/import">import files</Link> in Markdown, plain text, HTML, JSON or MediaWiki XML. Local files publish immediately. One JSON or XML file can contain several pages.</p>
+            <p>The <Link href="/import/notion">Notion importer</Link> creates one draft from a page ID and integration token. The <Link href="/import/obsidian">Obsidian importer</Link> creates drafts from a Markdown file or zipped vault and keeps front matter and wiki links.</p>
+          </Disclosure>
+        )}
+        {(enabled.has("assets") || enabled.has("export")) && (
+          <Disclosure icon={<Files />} title="Files and exports">
+            {enabled.has("assets") && <p>Use the <Link href="/assets">asset library</Link> to upload, inspect and reuse files.</p>}
+            {enabled.has("export") && <p>Open <Link href="/export">Export</Link> to download pages from one space or the entire library. Check the scope before sharing an archive.</p>}
+          </Disclosure>
+        )}
+        <Disclosure icon={<KeyRound />} title="Accounts and administration">
+          <p><Link href="/login">Log in</Link> or <Link href="/register">register</Link> if your administrator allows new accounts. Open <Link href="/settings">Settings</Link> to save a reader skin and manage your sessions.</p>
+          <p>Administrators can manage people, spaces, tags and redirects in <Link href="/admin">Admin</Link>. Use <Link href="/admin/setup">Setup</Link> to add collections or change modules.</p>
+          <p>Hosting a new instance? Follow the <Link href="/docs">installation guide</Link>.</p>
+        </Disclosure>
+        {guides.length > 0 && (
+          <Disclosure icon={<Plug />} title="Enabled modules">
+            {guides.map(({ id, docs }) => docs.help && <p key={id}><DocsText text={docs.help} /></p>)}
+            {enabled.has("api") && <p>Read the <Link href="/api-docs">API reference</Link> or inspect the <Link href="/api/v1/contract">contract</Link>, <Link href="/api/v1/openapi.json">OpenAPI document</Link> and <Link href="/api/v1/sdk">client metadata</Link>.</p>}
+          </Disclosure>
         )}
       </div>
     </Page>

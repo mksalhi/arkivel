@@ -1,5 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
+import { ArrowUp, ChevronDown } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 import RelativeTime from "@/components/RelativeTime";
 import { trailParent, type TrailItem } from "@/lib/trail";
@@ -54,12 +55,12 @@ export function Page({
       {trail && footer !== false && (
         <footer className="ui-page-footer">
           <div className="ui-page-footer-links">
-            {parent?.href && <Link href={parent.href}>← {parent.label}</Link>}
+            {parent?.href && <Link className="ui-footer-parent" href={parent.href}>← {parent.label}</Link>}
             {footer}
           </div>
           <div className="ui-page-footer-meta">
             {updatedAt && <RelativeTime date={updatedAt} prefix="last edited " />}
-            <a href="#main-content">top ↑</a>
+            <a href="#main-content" aria-label="Back to top" title="Back to top"><ArrowUp size={18} aria-hidden /><span>top ↑</span></a>
           </div>
         </footer>
       )}
@@ -116,6 +117,13 @@ export function PageHeader({
   );
 }
 
+export function IndexList({
+  ordered, className, ...props
+}: HTMLAttributes<HTMLElement> & { ordered?: boolean }) {
+  const List = ordered ? "ol" : "ul";
+  return <List className={clsx("ui-index", className)} {...props} />;
+}
+
 type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   actions?: ReactNode;
   title?: ReactNode;
@@ -135,23 +143,18 @@ export function Section({ actions, children, className, title, ...props }: Secti
   );
 }
 
-export function SectionPanel({
-  actions,
-  bodyClassName,
-  children,
-  className,
-  title,
-  ...props
-}: SectionProps & { bodyClassName?: string }) {
+export function Disclosure({ children, title, icon, open }: {
+  children: ReactNode;
+  title: string;
+  icon: ReactNode;
+  open?: boolean;
+}) {
   return (
-    <section className={clsx("wiki-portal", className)} {...props}>
-      {title && (
-        <div className="wiki-portal-header">
-          <h2>{title}</h2>
-          {actions}
-        </div>
-      )}
-      <div className={clsx("wiki-portal-body", bodyClassName)}>{children}</div>
-    </section>
+    <details className="ui-disclosure" open={open}>
+      <summary>
+        <h2><span aria-hidden>{icon}</span>{title}<ChevronDown size={18} aria-hidden /></h2>
+      </summary>
+      <div className="ui-disclosure-body">{children}</div>
+    </details>
   );
 }

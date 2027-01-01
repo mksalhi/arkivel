@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 
 import ArticleRightSidebar from "@/components/ArticleRightSidebar";
 import Sidebar from "@/components/layout/Sidebar";
+import { SkinProvider } from "@/components/SkinContext";
 import { EnabledModulesProvider } from "@/modules/client";
 import type { ModuleId } from "@/modules/types";
 
@@ -38,7 +39,7 @@ describe("shell composed from the module registry", () => {
   it("drops the context rail's graph tab when the graph module is disabled", () => {
     const html = renderToStaticMarkup(
       <EnabledModulesProvider modules={["assets"]}>
-        <ArticleRightSidebar slug="home" backlinks={[]} />
+        <SkinProvider skin="wiki"><ArticleRightSidebar slug="home" backlinks={[]} /></SkinProvider>
       </EnabledModulesProvider>,
     );
 

@@ -1,4 +1,3 @@
-import { DEFAULT_PREFERENCES } from "../src/lib/preferences";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -11,7 +10,9 @@ test.describe("documentation reading", () => {
     await expect(page).toHaveURL(/docs-v2.0-start$/);
     await page.getByRole("link", { name: /Next · v2.0 Publishing/ }).click();
     await expect(page).toHaveURL(/docs-v2.0-publish$/);
-    if (isMobile) await page.getByRole("button", { name: /open.*navigation/i }).click();
+    if (isMobile || process.env.NEXT_PUBLIC_ARKIVEL_SKIN === "folio") {
+      await page.getByRole("button", { name: /open.*navigation/i }).click();
+    }
     await expect(page.locator("#documentation-version option")).toHaveText(["v2.0", "v1.0"]);
     await page.getByLabel("documentation version", { exact: true }).selectOption("v1.0");
     await expect(page).toHaveURL(/docs-v1.0-publish$/);
@@ -24,9 +25,10 @@ test.describe("documentation reading", () => {
 
   for (const skin of ["editorial", "compact"]) {
     test(`${skin} persists and works in light and dark`, async ({ page }) => {
-      await page.route("**/api/preferences", route => route.fulfill({ json: DEFAULT_PREFERENCES }));
-      await page.goto("/settings");
-      await page.locator(`input[name="skin"][value="${skin}"]`).check();
+      await page.goto("/");
+      const menu = page.getByRole("button", { name: "Open navigation", exact: true });
+      if (await menu.isVisible()) await menu.click();
+      await page.getByRole("combobox", { name: "reader skin" }).selectOption(skin);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-skin", skin);
       for (const theme of ["light", "dark"]) {

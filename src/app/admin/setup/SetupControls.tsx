@@ -14,7 +14,7 @@ function summary(plan: Preview) {
   if (plan.conflicts.length) return <span className="text-danger">conflict</span>;
   if (plan.create.length) return plural(plan.create.length, "new collection", "new collections");
   if (plan.add.length) return plural(plan.add.length, "new module", "new modules");
-  return "nothing to add";
+  return "ready";
 }
 
 export default function SetupControls({ setup }: { setup: Setup }) {
@@ -51,7 +51,7 @@ export default function SetupControls({ setup }: { setup: Setup }) {
     );
     const ready = !plan.create.length && !plan.add.length;
     return (
-      <form className="setup-preview grid justify-items-start gap-3 pb-3 text-[13px]" onSubmit={(event) => {
+      <form className="setup-preview grid justify-items-start gap-3 pb-3 text-sm" onSubmit={(event) => {
         event.preventDefault();
         save("POST", { preview: plan, samples: new FormData(event.currentTarget).has("samples") });
       }}>
@@ -97,24 +97,24 @@ export default function SetupControls({ setup }: { setup: Setup }) {
     <div aria-busy={busy} className="grid min-w-0 gap-6">
       {current && <Section title={current.name}>{preview(current)}</Section>}
       <Section title="add from another preset">
-        <p className="text-[13px] text-muted">keep your home page and modules. expand a preset to review what it adds.</p>
-        <div>
+        <p className="text-muted">Choose a preset to review what it adds. Your home page and existing modules stay in place.</p>
+        <div className="setup-options">
           {others.map((plan) => (
             <details key={plan.id} className="setup-choice border-t border-border">
               <summary className="cursor-pointer py-3 text-sm font-medium text-heading">
-                {plan.name}
-                <span className="ms-3 text-xs font-normal text-muted">{summary(plan)}</span>
+                <span>{plan.name}</span>
+                <span className="ms-3 font-normal text-muted">{summary(plan)}</span>
               </summary>
               {preview(plan)}
             </details>
           ))}
         </div>
       </Section>
-      <details className="setup-choice border-t border-border">
+      <details className="setup-options setup-choice border-t border-border">
         <summary className="cursor-pointer py-3 text-sm font-medium text-heading">
           modules · {modules.enabled.length} of {MODULES.length} enabled
         </summary>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-muted">{modules.override ? "custom selection" : "using deployment defaults"}</span>
           <Button disabled={busy || !modules.override} onClick={() => save("DELETE")}>reset to defaults</Button>
         </div>
@@ -124,7 +124,7 @@ export default function SetupControls({ setup }: { setup: Setup }) {
             <div key={id} className="setup-module flex items-center justify-between gap-5 border-t border-border py-3">
               <div>
                 <div className="text-sm font-medium text-heading">{name}{required && ` · required by ${setup.preset}`}</div>
-                <p id={`module-${id}`} className="text-[13px] text-muted">{description}</p>
+                <p id={`module-${id}`} className="text-sm text-muted">{description}</p>
               </div>
               <ToggleSwitch aria-label={name} aria-describedby={`module-${id}`} checked={modules.enabled.includes(id)} disabled={busy || required}
                 onClick={() => save("PUT", { enabled: modules.requested.includes(id)

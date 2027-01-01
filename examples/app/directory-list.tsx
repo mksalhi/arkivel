@@ -2,9 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { FileText, Search } from "lucide-react";
-import { EmptyState, IndexList, IndexRow, Input, Section } from "@/components/ui";
+import { Search, SearchX } from "lucide-react";
+import { EmptyState, Input, PagePreview, PageShelf } from "@/components/ui";
 import { plural } from "@/lib/utils";
 import type { pages as getPages } from "../pages-index";
 import { matches } from "../search";
@@ -24,12 +23,14 @@ export default function DirectoryList({ pages }: { pages: Awaited<ReturnType<typ
           window.history.replaceState(null, "", q ? "?" + new URLSearchParams({ q }) : window.location.pathname);
         }} />
     </div>
-    <Section title={<span role="status">{plural(results.length, "page", "pages")}</span>}>
-      {results.length ? <IndexList ordered>{results.map(({ title, slug, excerpt, category, labels }) => (
-        <IndexRow key={slug} href={`/articles/${slug}`} title={title} detail={excerpt} icon={<FileText size={17} />}
-          meta={<>{category && <Link href={`/categories/${category.slug}`}>{category.name}</Link>}
-            {labels.filter(label => label.startsWith("v")).join(" ")}</>} />
-      ))}</IndexList> : <EmptyState title="no matching pages" description="try a shorter phrase or a different spelling." />}
-    </Section>
+    {results.length ? (
+      <PageShelf title={<span role="status">{plural(results.length, "page", "pages")}</span>} label="pages">
+        {results.map(page => (
+          <PagePreview key={page.slug} page={page}>
+            {page.labels.filter(label => label.startsWith("v")).join(" ")}
+          </PagePreview>
+        ))}
+      </PageShelf>
+    ) : <EmptyState role="status" icon={<SearchX />} title="No matching pages" description="Try a shorter phrase or a different spelling." />}
   </>;
 }

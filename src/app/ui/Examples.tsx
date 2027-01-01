@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useChangeSkin, useSkin } from "@/components/SkinContext";
 import { Check, X } from "lucide-react";
 import {
-  Button, Chip, DataTable, EmptyState, Field, FilterGroup, IconButton, Input, LoadingState, Notice,
-  Section, Select, ToggleSwitch,
+  BookCover, Button, Chip, DataTable, EmptyState, Field, FilterGroup, IconButton, Input, LoadingState, Notice,
+  Section, Select, Sheet, SkinChoices, ToggleSwitch,
 } from "@/components/ui";
 
 export default function Examples() {
@@ -86,6 +87,33 @@ export function TableExample() {
           ))}
         </tbody>
       </DataTable>
+    </Section>
+  );
+}
+
+export function SkinExample() {
+  const skin = useSkin();
+  const changeSkin = useChangeSkin();
+  return <SkinChoices value={skin} onChange={changeSkin} />;
+}
+
+export function CoverExample() {
+  const [selected, setSelected] = useState("");
+  return (
+    <Section title="Book covers and sheets">
+      <div className="flex flex-wrap gap-5">
+        {["Field notes", "Design", "Travel", "Science"].map(title => (
+          <button key={title} type="button" className="w-28 text-left" aria-label={title} aria-haspopup="dialog" onClick={() => setSelected(title)}>
+            <BookCover title={title} slug={title.toLowerCase()} />
+          </button>
+        ))}
+      </div>
+      {selected && (
+        <Sheet title={selected} label={selected} close={() => setSelected("")}>
+          <div className="mx-auto w-48"><BookCover title={selected} slug={selected.toLowerCase()} /></div>
+          <p>Use a space’s slug to give it the same cover throughout the library. An uploaded image replaces the artwork.</p>
+        </Sheet>
+      )}
     </Section>
   );
 }

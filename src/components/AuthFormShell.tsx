@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
 import type { FormEventHandler, ReactNode } from "react";
 import { Button, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS, type TrailItem } from "@/lib/trail";
@@ -40,12 +41,12 @@ export function AuthFormShell({
   const { title, trail } = AUTH_PAGES[mode];
   return (
     <Page trail={trail} width="narrow" className="account-page">
-      <PageHeader title={title} />
+      <PageHeader title={title} kicker={<BookOpen aria-hidden />} />
       <div>
         <form onSubmit={onSubmit} className="grid gap-4">
           {children}
 
-          {error && <p className="text-[12px] text-danger" role="alert">{error}</p>}
+          {error && <p className="ui-field-error" role="alert">{error}</p>}
 
           <Button
             type="submit"
@@ -58,7 +59,7 @@ export function AuthFormShell({
         </form>
 
         {afterForm}
-        {alternateHref && <p className="text-[12px] text-muted mt-4">
+        {alternateHref && <p className="text-sm text-muted mt-4">
           {alternateText}{" "}
           <Link href={alternateHref} className="text-accent underline">
             {alternateLabel}

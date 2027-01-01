@@ -1,17 +1,16 @@
 import { preset } from "@/presets";
 import { isPrivateInstance } from "@/lib/instance-access";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, Geist, Geist_Mono, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
-import Sidebar from "@/components/layout/Sidebar";
+import Navigation from "@/components/layout/Navigation";
 import DocumentTitle from "@/components/layout/DocumentTitle";
-import LayoutShell from "@/components/layout/LayoutShell";
 import OverlayScrollbar from "@/components/OverlayScrollbar";
 import { AdminProvider } from "@/components/AdminContext";
 import { SkinProvider } from "@/components/SkinContext";
 import { ToastProvider } from "@/components/Toast";
 import { config, type WikiSkin } from "@/lib/config";
-import { SKIN_COOKIE, isWikiSkin } from "@/lib/skin";
+import { SKINS, SKIN_COOKIE, isWikiSkin } from "@/lib/skin";
 import { EnabledModulesProvider } from "@/modules/client";
 import { getEnabledModules } from "@/modules/enabled";
 import { unstable_cache } from "next/cache";
@@ -30,12 +29,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const libraryType = DM_Sans({ variable: "--font-dm", subsets: ["latin"], preload: false });
+const readingType = Source_Serif_4({ variable: "--font-source", subsets: ["latin"], style: ["normal", "italic"], preload: false });
+const readerFonts = [geistSans, geistMono, libraryType, readingType].map(font => font.variable).join(" ");
+
 // Page backgrounds per skin (see styles/tokens.css) for the browser chrome color.
 const SKIN_THEME_COLORS: Record<WikiSkin, { light: string; dark: string }> = {
   editorial: { light: "#f3eee5", dark: "#171512" },
   compact: { light: "#eef2f6", dark: "#101824" },
   wiki: { light: "#f8f9fa", dark: "#181a1b" },
-  folio: { light: "#fffefa", dark: "#1b1b19" },
+  folio: { light: "#ffffff", dark: "#111216" },
 };
 
 // One session lookup per request, shared by the layout and the skin resolver.
@@ -44,9 +47,16 @@ const getRequestSession = cache(async () => {
   return getSession().catch(() => null);
 });
 
-// Wiki skin resolution order: the skin cookie (set when a reader picks a skin
-// in settings), else the signed-in user's saved preference, else the env
-// default. Cached per request so generateViewport and the layout agree.
+async function getAccount() {
+  const session = await getRequestSession();
+  if (!session) {
+    const { registrationAllowed } = await import("@/lib/auth");
+    return { user: null, registrationOpen: await registrationAllowed().catch(() => false) };
+  }
+  const { username, displayName, role } = session;
+  return { user: { username, displayName, role }, registrationOpen: false };
+}
+
 const resolveRequestSkin = cache(async (): Promise<WikiSkin> => {
   const cookieSkin = (await cookies()).get(SKIN_COOKIE)?.value;
   if (isWikiSkin(cookieSkin)) return cookieSkin;
@@ -57,11 +67,8 @@ const resolveRequestSkin = cache(async (): Promise<WikiSkin> => {
     const pref = await prisma.userPreference
       .findUnique({ where: { userId: session.id }, select: { data: true } })
       .catch(() => null);
-    const saved =
-      pref && typeof pref.data === "object" && pref.data !== null
-        ? (pref.data as Record<string, unknown>).skin
-        : undefined;
-    if (isWikiSkin(saved)) return saved;
+    const saved = pref?.data;
+    if (saved && typeof saved === "object" && "skin" in saved && isWikiSkin(saved.skin)) return saved.skin;
   }
 
   return config.wikiSkin;
@@ -83,9 +90,20 @@ export async function generateViewport(): Promise<Viewport> {
   };
 }
 
-// Apply the persisted theme before first paint so dark-mode readers do not get
-// a white flash. The focused shell itself has no persisted layout state.
-const bootstrapScript = `(function(){try{var r=document.documentElement;var t=localStorage.getItem("theme");var d=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);r.setAttribute("data-theme",d?"dark":"light");}catch(e){}})();`;
+// Static examples have no request cookies at build time. Restore the reader's
+// choices before first paint on both exported and server-rendered pages.
+const bootstrapScript = `(function () {
+  const root = document.documentElement;
+  try {
+    const skin = document.cookie.match(/(?:^|; *)${SKIN_COOKIE}=([^;]+)/)?.[1];
+    if (${JSON.stringify(SKINS)}.includes(skin)) root.dataset.skin = skin;
+  } catch {}
+  try {
+    const theme = localStorage.getItem("theme");
+    const dark = theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    root.dataset.theme = dark ? "dark" : "light";
+  } catch {}
+})();`;
 
 export function generateMetadata(): Metadata {
   return {
@@ -138,18 +156,18 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   await connection();
-  const { isAdmin, requireRole } = await import("@/lib/auth");
+  const { requireRole } = await import("@/lib/auth");
 
   // Public login/registration pages must not serialize any instance navigation.
   if (isPrivateInstance() && requireRole(await getRequestSession(), "viewer")) {
     const skin = await resolveRequestSkin();
-    return <html lang="en" data-skin={skin} suppressHydrationWarning>
+    return <html lang="en" className={readerFonts} data-skin={skin} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: bootstrapScript }} /></head>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className="antialiased">
         <EnabledModulesProvider modules={[]}><SkinProvider skin={skin}>
-        <AdminProvider initialAuth={{ admin: false, loggedIn: false }}><ToastProvider>
+        <ToastProvider>
           <main id="main-content" style={{ height: "100dvh", overflowY: "auto", maxWidth: "42rem", margin: "auto" }}>{children}</main>
-        </ToastProvider></AdminProvider></SkinProvider></EnabledModulesProvider>
+        </ToastProvider></SkinProvider></EnabledModulesProvider>
       </body>
     </html>;
   }
@@ -157,9 +175,8 @@ export default async function RootLayout({
   if (preset.shell === "media") {
     // The library shell: media navigation and pages over the same
     // backend, providers, and account pages. Always dark; no skin switch.
-    const [mediaAdmin, mediaSession, mediaModules] = await Promise.all([
-      isAdmin().catch(() => false),
-      getRequestSession(),
+    const [auth, mediaModules] = await Promise.all([
+      getAccount(),
       getEnabledModules(),
     ]);
     return (
@@ -167,8 +184,8 @@ export default async function RootLayout({
         <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
           <a href="#main-content" className="skip-to-content">Skip to content</a>
           <EnabledModulesProvider modules={mediaModules}>
-          <SkinProvider skin="folio">
-          <AdminProvider initialAuth={{ admin: mediaAdmin, loggedIn: Boolean(mediaSession) }}>
+          <SkinProvider skin={null}>
+          <AdminProvider auth={auth}>
           <ToastProvider>
             <MediaShell>{children}</MediaShell>
             <DocumentTitle appName={config.name} />
@@ -181,18 +198,16 @@ export default async function RootLayout({
     );
   }
 
-  const [{ categories, articleCount }, initialAdmin, initialSession, skin, modules] =
+  const [{ categories, articleCount }, auth, skin, modules] =
     await Promise.all([
       getShellData().catch(() => ({
         categories: [],
         articleCount: 0,
       })),
-      isAdmin().catch(() => false),
-      getRequestSession(),
+      getAccount(),
       resolveRequestSkin().catch(() => config.wikiSkin),
       getEnabledModules(),
     ]);
-  const initialAuth = { admin: initialAdmin, loggedIn: Boolean(initialSession) };
   const feedsEnabled = modules.includes("feeds");
   const collections = modules.includes("collections")
     ? await import("@/modules/collections/queries")
@@ -211,6 +226,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      className={readerFonts}
       data-site-mode={preset.shell}
       data-skin={skin}
       suppressHydrationWarning
@@ -224,16 +240,14 @@ export default async function RootLayout({
           </>
         )}
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <a href="#main-content" className="skip-to-content">skip to content</a>
         <EnabledModulesProvider modules={modules}>
         <SkinProvider skin={skin}>
-        <AdminProvider initialAuth={initialAuth}>
+        <AdminProvider auth={auth}>
         <ToastProvider>
-          <LayoutShell>
-            <Sidebar
+          <div className="wiki-layout">
+            <Navigation
               documentation={preset.shell === "docs" ? await import("@/documentation/queries").then(m => m.getDocumentationIndex()) : undefined}
               articleCount={articleCount}
               brandName={config.name}
@@ -247,7 +261,7 @@ export default async function RootLayout({
                 {children}
               </main>
             </div>
-          </LayoutShell>
+          </div>
           <DocumentTitle appName={config.name} />
           <OverlayScrollbar />
         </ToastProvider>

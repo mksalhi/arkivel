@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { DEFAULT_PREFERENCES } from "../src/lib/preferences";
+
+const folio = (process.env.NEXT_PUBLIC_ARKIVEL_SKIN ?? "folio") === "folio";
 
 test.describe("focused core navigation", () => {
   test.beforeEach(({}, testInfo) => {
@@ -12,9 +13,10 @@ test.describe("focused core navigation", () => {
       await expect(page.locator("html")).toHaveAttribute("data-skin", process.env.NEXT_PUBLIC_ARKIVEL_SKIN);
     }
 
-    await expect(page.getByRole("heading", { level: 1, name: process.env.ARKIVEL_PRESET === "docs" ? /the field guide/ : "home", exact: true })).toBeVisible();
+    const heading = process.env.ARKIVEL_PRESET === "docs" ? "Arkivel guide" : folio ? "Library" : "home";
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
 
-    const navigation = page.getByRole("complementary", { name: "Wiki navigation" });
+    const navigation = folio ? page.getByRole("banner") : page.getByRole("complementary", { name: "Wiki navigation" });
     await expect(navigation).toBeVisible();
     await expect(navigation.getByRole("link", { name: "Arkivel home" })).toBeVisible();
 
@@ -25,6 +27,24 @@ test.describe("focused core navigation", () => {
     const asset = await page.request.get("/brand/arkivel-logo.svg");
     expect(asset.ok()).toBe(true);
     expect(await asset.text()).toContain("<title>Arkivel logo</title>");
+  });
+
+  test("a Folio cover, page preview and space link open their own destinations", async ({ page }) => {
+    test.skip(!folio || process.env.ARKIVEL_PRESET === "docs");
+    await page.goto("/");
+    await page.getByRole("link", { name: /^decisions · \d+ pages?$/i }).click();
+    await expect(page).toHaveURL(/\/categories\/decisions$/);
+    const title = page.getByRole("link", { name: "architecture decisions", exact: true });
+    await expect(title).toBeVisible();
+    await page.goBack();
+    await page.getByRole("button", { name: "List view" }).click();
+    const entry = page.getByRole("listitem").filter({ has: title });
+    await entry.getByRole("link", { name: "decisions", exact: true }).click();
+    await expect(page).toHaveURL(/\/categories\/decisions$/);
+    await page.goBack();
+    await page.getByRole("button", { name: "Grid view" }).click();
+    await title.click();
+    await expect(page).toHaveURL(/\/articles\/architecture-decisions$/);
   });
 
   test("search finds the seeded article", async ({ page }) => {
@@ -45,13 +65,13 @@ test.describe("focused core navigation", () => {
     const expectedName = process.env.NEXT_PUBLIC_ARKIVEL_NAME?.trim() || "Arkivel";
     const expectedBaseUrl = process.env.NEXT_PUBLIC_BASE_URL?.trim() || "http://localhost:3000";
     const expectedLogo = process.env.NEXT_PUBLIC_ARKIVEL_LOGO?.trim() || "/brand/arkivel-logo.png";
-    // Exercise the hydrated controls without a saved account skin overriding the site default.
-    await page.route("**/api/preferences", async (route) => {
-      expect(route.request().method()).toBe("GET");
-      await route.fulfill({ json: DEFAULT_PREFERENCES });
-    });
     await context.clearCookies({ name: "arkivel-skin" });
     await page.goto("/settings");
+    await page.locator("main").getByRole("link", { name: "Log in", exact: true }).click();
+    await page.getByLabel("username", { exact: true }).fill("smoke-admin");
+    await page.getByLabel("password", { exact: true }).fill(process.env.SMOKE_ADMIN_PASSWORD || "arkivel-smoke-admin");
+    await page.getByRole("button", { name: "log in", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
     const siteDefault = page.getByRole("radio", { name: /^site default \(/ });
     await expect(siteDefault).toHaveAccessibleName(new RegExp(`^site default \\(${expectedSkin}\\)`));
     await page.locator(`input[name="skin"][value="${otherSkin}"]`).check();
@@ -67,7 +87,7 @@ test.describe("focused core navigation", () => {
     const manifestResponse = await page.request.get("/manifest.webmanifest");
     expect(manifestResponse.ok()).toBe(true);
     expect(await manifestResponse.json()).toMatchObject({ name: expectedName, start_url: "/", scope: "/" });
-    const navigation = page.getByRole("complementary", { name: "Wiki navigation" });
+    const navigation = folio ? page.getByRole("banner") : page.getByRole("complementary", { name: "Wiki navigation" });
     await expect(navigation.getByRole("link", { name: `${expectedName} home`, exact: true })).toBeVisible();
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new URL(expectedLogo, expectedBaseUrl).href);
   });

@@ -1,0 +1,91 @@
+html[data-skin="folio"]:not([data-site-mode="media"]) {
+  .account-page.ui-page {
+    --page-pad-x: 0px;
+    --page-pad-top: 0px;
+    max-width: 25rem;
+    padding-block-start: clamp(1.5rem, 6dvh, 4rem);
+    text-align: center;
+  }
+  .account-page .ui-page-header { justify-content: center; align-items: center; }
+  .account-page .ui-page-kicker {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin: 0 auto 0.875rem;
+    border-radius: var(--radius-surface);
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  .account-page .ui-page-title { font-size: 2rem; }
+  .account-page form { gap: 1.25rem; text-align: start; }
+  .account-page .ui-button { min-height: 2.875rem; }
+  .account-page p > a { display: inline-block; min-height: 1.5rem; font-weight: 650; }
+  .member-heading .ui-page-title::first-letter { text-transform: none; }
+
+  .setup-options {
+    border-radius: var(--radius-surface);
+    border: 1px solid var(--hairline);
+    padding-inline: 1.125rem;
+    background: var(--color-surface);
+  }
+  .setup-options > .setup-choice:first-child { border: none; }
+  .setup-choice summary {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 1rem;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  .setup-choice summary::-webkit-details-marker { display: none; }
+  .setup-choice summary::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    flex-shrink: 0;
+    border-right: 2px solid var(--color-muted);
+    border-bottom: 2px solid var(--color-muted);
+    transform: rotate(45deg);
+    margin-inline: 0.25rem;
+  }
+  .setup-choice summary span::first-letter { text-transform: uppercase; }
+  .setup-choice summary > span:last-child { margin-inline-start: auto; text-align: end; font-size: 0.875rem; }
+  .setup-choice[open] summary::after { transform: rotate(225deg); }
+  .setup-options > summary { justify-content: space-between; }
+  .setup-preview a { display: inline-block; min-height: var(--tap); line-height: var(--tap); }
+  .setup-preview dl { align-items: baseline; }
+
+  .ui-index.admin-entries .ui-index-icon:has(svg) {
+    background: none;
+    width: auto;
+    height: auto;
+  }
+  .admin-entries .ui-book { width: 2.25rem; }
+  .admin-entries .ui-index-meta { margin-inline-start: 0.5rem; }
+  .admin-entries .ui-icon-button.text-danger { color: var(--color-danger); }
+  .ui-sheet .account-actions {
+    position: sticky;
+    inset-block-end: 0;
+    padding-block-start: 0.75rem;
+    background: var(--color-surface);
+  }
+  .account-actions .ui-button { flex: 1; }
+  .ui-sheet .audit-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); --field-inset: 0.625rem; }
+  .audit-filters .ui-field:first-child { grid-column: 1 / -1; }
+  .audit-details > summary { width: fit-content; min-height: var(--tap); line-height: var(--tap); color: var(--color-accent); cursor: pointer; }
+  .audit-details[open] summary svg { transform: rotate(90deg); }
+  .audit-details summary::-webkit-details-marker { display: none; }
+  @media (min-width: 420px) and (max-width: 767px) {
+    .ui-index.admin-entries .ui-index-row { grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: 0.875rem; }
+    .admin-entries .ui-index-meta { grid-column: 3; margin-block: 0; }
+  }
+  @media (max-width: 419px) {
+    .setup-options .setup-choice summary { display: grid; grid-template-columns: 1fr auto; row-gap: 0.125rem; }
+    .setup-options .setup-choice summary::after { grid-row: 1 / span 2; grid-column: 2; }
+    .setup-options .setup-choice summary > span:last-child { margin-inline-start: 0; text-align: start; }
+  }
+  @media (max-width: 359px) {
+    .audit-filters .ui-field:has(input[type="date"]) { grid-column: 1 / -1; }
+  }
+}

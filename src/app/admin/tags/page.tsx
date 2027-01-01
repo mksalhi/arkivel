@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { SignInPage } from "@/components/SignInPage";
 import { Page, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
 import prisma from "@/lib/prisma";
@@ -6,7 +6,8 @@ import { TRAIL_ROOTS } from "@/lib/trail";
 import LibraryManager from "../LibraryManager";
 
 export default async function AdminTagsPage() {
-  if (!await isAdmin()) redirect("/admin");
+  const trail = [TRAIL_ROOTS.admin, { label: "tags" }];
+  if (!await isAdmin()) return <SignInPage admin trail={trail} />;
   const entries = await prisma.tag.findMany({
     orderBy: { name: "asc" },
     select: {
@@ -16,8 +17,8 @@ export default async function AdminTagsPage() {
   });
 
   return (
-    <Page trail={[TRAIL_ROOTS.admin, { label: "tags" }]}>
-      <PageHeader title="tags" description="organize, rename or recolor the tags used across pages." />
+    <Page trail={trail} width="narrow">
+      <PageHeader title="tags" description="Organize, rename or recolor the tags on your pages." />
       <LibraryManager kind="tag" entries={entries} />
     </Page>
   );

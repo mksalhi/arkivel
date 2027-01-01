@@ -1,40 +1,24 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import GraphControls from "@/components/graph/GraphControls";
-import { LoadingState, Page } from "@/components/ui";
-import { TRAIL_ROOTS, type TrailItem } from "@/lib/trail";
-
-const trail: TrailItem[] = [TRAIL_ROOTS.library, { label: "graph" }];
-
-/** The canvas fills the scroll area under the sticky topbar without scrolling. */
-const canvasHeight =
-  "calc(100dvh - var(--ui-topbar-height) - var(--page-pad-top, 2.5rem) - var(--page-pad-bottom, 2.5rem))";
+import { useRouter, useSearchParams } from "next/navigation";
+import { List, Network, SlidersHorizontal } from "lucide-react";
+import {
+  Button, EmptyState, Field, IconButton, IndexList, IndexRow, LoadingState,
+  Page, PageHeader, Select, Sheet,
+} from "@/components/ui";
+import { TRAIL_ROOTS } from "@/lib/trail";
+import { plural } from "@/lib/utils";
 
 const ArticleGraph = dynamic(() => import("@/components/graph/ArticleGraph"), {
   ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-full text-muted text-[13px]">
-      loading graph...
-    </div>
-  ),
+  loading: () => <LoadingState label="Drawing connections…" />,
 });
 
-type GraphNode = {
-  id: string;
-  title: string;
-  slug: string;
-  category: string | null;
-  categorySlug: string | null;
-};
-
-type GraphEdge = {
-  source: string;
-  target: string;
-  type: string;
-  relation?: string;
+type Graph = {
+  nodes: { id: string; title: string; slug: string; category: string | null; categorySlug: string | null }[];
+  edges: { source: string; target: string; type: string; relation?: string }[];
 };
 
 export default function GraphExplorer() {
@@ -47,106 +31,87 @@ export default function GraphExplorer() {
 
 function GraphPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [nodes, setNodes] = useState<GraphNode[]>([]);
-  const [edges, setEdges] = useState<GraphEdge[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const center = useSearchParams().get("center") ?? "";
+  const [graph, setGraph] = useState<Graph | null>();
+  const [space, setSpace] = useState("");
   const [depth, setDepth] = useState(2);
-  const [centerSlug, setCenterSlug] = useState(
-    searchParams.get("center") || ""
-  );
-  const [loading, setLoading] = useState(true);
-  const [clusterMode, setClusterMode] = useState(false);
-
-  const fetchGraph = useCallback(async () => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (centerSlug) {
-      params.set("center", centerSlug);
-      params.set("depth", depth.toString());
-    }
-
-    const res = await fetch(`/api/graph?${params.toString()}`);
-    if (res.ok) {
-      const data = await res.json();
-      setNodes(data.nodes);
-      setEdges(data.edges);
-
-      // Extract unique categories
-      const cats = new Set<string>();
-      data.nodes.forEach((n: GraphNode) => {
-        if (n.category) cats.add(n.category);
-      });
-      setCategories(Array.from(cats).sort());
-    }
-    setLoading(false);
-  }, [centerSlug, depth]);
+  const [clusters, setClusters] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState(false);
 
   useEffect(() => {
-    fetchGraph();
-  }, [fetchGraph]);
+    const request = new AbortController();
+    const query = center ? `?center=${encodeURIComponent(center)}&depth=${depth}` : "";
+    fetch(`/api/graph${query}`, { signal: request.signal })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => { if (!request.signal.aborted) setGraph(data); })
+      .catch(() => { if (!request.signal.aborted) setGraph(null); });
+    return () => request.abort();
+  }, [center, depth]);
 
-  // Filter nodes by category
-  const filteredNodes = selectedCategory
-    ? nodes.filter((n) => n.category === selectedCategory)
-    : nodes;
-
-  const filteredNodeIds = new Set(filteredNodes.map((n) => n.id));
-  const filteredEdges = edges.filter(
-    (e) => filteredNodeIds.has(e.source as string) && filteredNodeIds.has(e.target as string)
-  );
-
-  function handleNodeClick(slug: string) {
-    router.push(`/articles/${slug}`);
-  }
-
-  function handleCenterChange(slug: string) {
-    setCenterSlug(slug);
-    const params = new URLSearchParams(window.location.search);
-    if (slug) {
-      params.set("center", slug);
-    } else {
-      params.delete("center");
-    }
-    router.replace(`/graph?${params.toString()}`);
-  }
+  const spaces = new Set(graph?.nodes.flatMap(node => node.category ? [node.category] : []));
+  const selected = spaces.has(space) ? space : "";
+  const { nodes, edges } = useMemo(() => {
+    const nodes = graph?.nodes.filter(node => !selected || node.category === selected) ?? [];
+    const ids = new Set(nodes.map(node => node.id));
+    return { nodes, edges: graph?.edges.filter(edge => ids.has(edge.source) && ids.has(edge.target)) ?? [] };
+  }, [graph, selected]);
+  const openPage = useCallback((slug: string) => router.push(`/articles/${encodeURIComponent(slug)}`), [router]);
+  const description = `${plural(nodes.length, "page", "pages")} · ${plural(edges.length, "link", "links")}`;
 
   return (
-    <Page footer={false} trail={trail} width="full">
-      <div style={{ height: canvasHeight, position: "relative" }}>
-        <GraphControls
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          depth={depth}
-          onDepthChange={setDepth}
-          centerSlug={centerSlug}
-          onCenterChange={handleCenterChange}
-          nodeCount={filteredNodes.length}
-          edgeCount={filteredEdges.length}
-          clusterMode={clusterMode}
-          onClusterModeChange={setClusterMode}
-        />
-
-        {loading ? (
-          <div className="flex items-center justify-center h-full text-muted text-[13px]">
-            loading graph data...
+    <Page className="graph-explorer" trail={[TRAIL_ROOTS.library, { label: "Graph" }]} footer={false}>
+      <PageHeader
+        title="Graph"
+        description={graph && <span role="status">{selected && `${selected} · `}{description}</span>}
+        actions={graph && <>
+          <div className="library-switch" role="group" aria-label="Graph view">
+            <IconButton label="Connections" aria-pressed={!list} onClick={() => setList(false)}><Network aria-hidden /></IconButton>
+            <IconButton label="List view" aria-pressed={list} onClick={() => setList(true)}><List aria-hidden /></IconButton>
           </div>
-        ) : filteredNodes.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-muted text-[13px]">
-            no articles to display. create some articles first.
+          <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+            <SlidersHorizontal size={17} aria-hidden />Filters
+          </Button>
+        </>}
+      />
+      {open && (
+        <Sheet title="Graph filters" label="Graph filters" close={() => setOpen(false)}>
+          <div className="grid gap-5">
+            <Field htmlFor="graph-space" label="Space">
+              <Select id="graph-space" value={selected} onChange={event => setSpace(event.target.value)}>
+                <option value="">All spaces</option>
+                {[...spaces].sort().map(name => <option key={name}>{name}</option>)}
+              </Select>
+            </Field>
+            {center && <>
+              <Field htmlFor="graph-depth" label={`Depth · ${plural(depth, "link", "links")} from ${graph?.nodes.find(node => node.slug === center)?.title ?? center}`}>
+                <input type="range" id="graph-depth" min={1} max={5} value={depth} onChange={event => setDepth(event.target.valueAsNumber)} />
+              </Field>
+              <Button onClick={() => router.replace("/graph")}>Clear center</Button>
+            </>}
+            <label className="flex min-h-11 items-center gap-3">
+              <input className="size-5" type="checkbox" checked={clusters} onChange={event => setClusters(event.target.checked)} />
+              Show clusters
+            </label>
+            <Button variant="primary" onClick={() => setOpen(false)}>Done</Button>
           </div>
-        ) : (
-          <ArticleGraph
-            nodes={filteredNodes}
-            edges={filteredEdges}
-            onNodeClick={handleNodeClick}
-            centerSlug={centerSlug}
-            clusterMode={clusterMode}
-          />
-        )}
-      </div>
+        </Sheet>
+      )}
+      {graph === undefined ? <LoadingState label="Loading connections…" /> : graph === null ? (
+        <EmptyState title="Couldn’t load the graph" actions={<Button onClick={() => window.location.reload()}>Try again</Button>} />
+      ) : nodes.length === 0 ? (
+        <EmptyState icon={<Network />} title="No pages to show" description="Published pages and their links appear here." />
+      ) : list ? (
+        <IndexList aria-label="Pages in graph">
+          {nodes.map(node => (
+            <IndexRow key={node.id} href={`/articles/${encodeURIComponent(node.slug)}`} title={node.title} detail={node.category} />
+          ))}
+        </IndexList>
+      ) : (
+        <div className="graph-canvas">
+          <ArticleGraph nodes={nodes} edges={edges} onNodeClick={openPage} centerSlug={center} clusterMode={clusters} />
+        </div>
+      )}
     </Page>
   );
 }

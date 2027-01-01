@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthFormShell } from "@/components/AuthFormShell";
-import Link from "next/link";
-import { Field, Input, Page, PageHeader } from "@/components/ui";
+import { BookOpen } from "lucide-react";
+import { Field, Input, LinkButton, LoadingState, Page, PageHeader } from "@/components/ui";
 
 export default function RegisterPage() {
   const [username, setUsername] = useState("");
@@ -40,7 +40,6 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (res.ok) {
-        // Auto-login after registration
         const loginRes = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -63,10 +62,17 @@ export default function RegisterPage() {
     }
   }
 
-  if (registrationOpen !== true) return <Page><PageHeader title="register" />
-    <p>{registrationOpen === null ? "Checking registration…" : "Registration is closed. Contact your administrator for an account."}</p>
-    <Link href="/login" className="text-accent underline">log in</Link>
-  </Page>;
+  if (registrationOpen !== true) return (
+    <Page className="account-page" width="narrow">
+      <PageHeader title="register" kicker={<BookOpen aria-hidden />} />
+      {registrationOpen === null ? <LoadingState label="Checking registration…" /> : (
+        <>
+          <p>Registration is closed. Contact your administrator for an account.</p>
+          <LinkButton href="/login" variant="primary">log in</LinkButton>
+        </>
+      )}
+    </Page>
+  );
 
   return (
     <AuthFormShell
@@ -80,11 +86,13 @@ export default function RegisterPage() {
       alternateHref="/login"
       alternateLabel="log in"
     >
-      <Field htmlFor="register-username" label="username *">
+      <Field htmlFor="register-username" label="username" hint="Use 3–30 letters, numbers or underscores.">
         <Input
           id="register-username"
           type="text"
           autoComplete="username"
+          autoCapitalize="none"
+          aria-describedby="register-username-hint"
           spellCheck={false}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -92,11 +100,10 @@ export default function RegisterPage() {
           minLength={3}
           maxLength={30}
           pattern="[a-zA-Z0-9_]+"
-          placeholder="choose a username"
         />
       </Field>
 
-      <Field htmlFor="register-email" label="email *">
+      <Field htmlFor="register-email" label="email">
         <Input
           id="register-email"
           type="email"
@@ -105,24 +112,23 @@ export default function RegisterPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          placeholder="your@email.com"
         />
       </Field>
 
-      <Field htmlFor="register-password" label="password *">
+      <Field htmlFor="register-password" label="password" hint="Use at least 12 characters.">
         <Input
           id="register-password"
+          aria-describedby="register-password-hint"
           type="password"
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={12}
-          placeholder="at least 12 characters"
         />
       </Field>
 
-      <Field htmlFor="register-confirm-password" label="confirm password *">
+      <Field htmlFor="register-confirm-password" label="confirm password">
         <Input
           id="register-confirm-password"
           type="password"
@@ -132,7 +138,6 @@ export default function RegisterPage() {
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
           minLength={12}
-          placeholder="re-enter password"
         />
       </Field>
     </AuthFormShell>

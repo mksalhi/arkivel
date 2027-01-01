@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { Button, EmptyState, LinkButton, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
@@ -16,27 +17,21 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <Page trail={[TRAIL_ROOTS.library, { label: "error" }]}>
+    <Page width="narrow" trail={[TRAIL_ROOTS.library, { label: "error" }]}>
       <PageHeader title="something went wrong" />
       <EmptyState
-        title="this page hit an unexpected error."
-        description={
-          error.digest ? (
-            <>
-              the error has been logged
-              {" "}
-              (reference <code className="ui-inline-code">{error.digest}</code>).
-            </>
-          ) : (
-            "the error has been logged."
-          )
-        }
+        icon={<CircleAlert />}
+        title="This page couldn’t load."
+        description={<>
+          Try again or return to the library.
+          {error.digest && <> If this keeps happening, share reference <code className="ui-inline-code">{error.digest}</code> with your administrator.</>}
+        </>}
         actions={
           <>
             <Button variant="primary" onClick={reset}>
-              try again
+              Try again
             </Button>
-            <LinkButton href="/">go to the main page</LinkButton>
+            <LinkButton href="/">Open library</LinkButton>
           </>
         }
       />

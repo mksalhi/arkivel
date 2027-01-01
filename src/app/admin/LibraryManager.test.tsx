@@ -22,9 +22,9 @@ it.each([
     const edit = container.querySelector<HTMLButtonElement>('[aria-label="edit Child"]');
     if (!edit) throw new Error("missing edit action");
     await act(async () => edit.click());
-    expect(container.querySelector('option[value="leaf"]')).toBeNull();
-    const name = container.querySelector<HTMLInputElement>('input[name="name"]');
+    const name = document.querySelector<HTMLInputElement>('input[name="name"]');
     if (!name?.form) throw new Error("missing name field");
+    expect(name.form.querySelector('option[value="leaf"]')).toBeNull();
     name.value = "Renamed";
     const form = name.form;
     await act(async () => form.requestSubmit());

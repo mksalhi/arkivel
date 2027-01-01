@@ -23,7 +23,7 @@ Open **Modules** in Setup to change the selection. A saved selection takes prece
 
 The media library works without keys using the bundled catalogue and local mood matching. Optional keys enable TMDB discovery, OMDb ratings and Claude-assisted mood picks. See [.env.example](.env.example).
 
-Wiki and docs use the `folio` skin by default. Set `NEXT_PUBLIC_ARKIVEL_SKIN` to `wiki`, `editorial` or `compact` to change it. Readers can choose their own skin in settings. Press `⌘K` / `Ctrl+K` for the command palette.
+Wiki and docs default to [Folio](docs/ui.md#reader-skins), with a top bar, bottom tabs on phones and a Focus button for reading. Set `NEXT_PUBLIC_ARKIVEL_SKIN` to `wiki`, `editorial` or `compact` to change it. Readers can choose their own skin in settings. Press `⌘K` / `Ctrl+K` for the command palette.
 
 ## api
 

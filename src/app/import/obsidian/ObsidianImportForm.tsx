@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Button, Page, PageHeader } from "@/components/ui";
-import { TRAIL_ROOTS } from "@/lib/trail";
-
-const TRAIL = [TRAIL_ROOTS.library, { label: "import", href: "/import" }, { label: "obsidian" }];
+import { useState } from "react";
+import { ArrowDownToLine } from "lucide-react";
+import { Button, Chip, IndexList, IndexRow, Notice, Section } from "@/components/ui";
+import { plural } from "@/lib/utils";
+import { ImportFiles, ImportPage } from "../ImportPage";
 
 interface ImportResult {
   slug: string;
@@ -15,80 +15,68 @@ interface ImportResult {
 export default function ObsidianImportForm() {
   const [results, setResults] = useState<ImportResult[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const [file, setFile] = useState<File | null>(null);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    setResults(null);
-    const file = fileRef.current?.files?.[0];
-    if (!file) { setError("select a .md or .zip file."); return; }
-
+  async function handleImport() {
+    if (!file) {
+      setError("Choose a Markdown note or a zipped vault first.");
+      return;
+    }
+    setError("");
     const formData = new FormData();
     formData.append("file", file);
-
     setLoading(true);
     try {
       const res = await fetch("/api/import/obsidian", { method: "POST", body: formData });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? "import failed. check the file and try again."); return; }
+      if (!res.ok) {
+        setError(data.error ?? "Import failed. Check the file and try again.");
+        return;
+      }
       setResults(data.results);
+      setFile(null);
     } catch {
-      setError("network error. please try again.");
+      setError("Import failed. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   }
 
+  const created = results?.filter(r => r.created).length ?? 0;
   return (
-    <Page width="narrow" trail={TRAIL}>
-      <PageHeader
-        title="import from obsidian"
-        description={
-          <>
-            upload a single <code>.md</code> file or a <code>.zip</code> vault export. front matter
-            (tags, title) is preserved. wiki links (<code>[[Page Name]]</code>) are converted to internal links.
-          </>
-        }
-      />
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div>
-          <label htmlFor="obsidian-file" className="block text-sm font-medium mb-1">vault file (.md or .zip)</label>
-          <input
-            id="obsidian-file"
-            ref={fileRef}
-            type="file"
-            accept=".md,.zip"
-            className="block w-full text-sm border border-border rounded px-3 py-2 bg-surface"
-          />
-        </div>
-        <Button type="submit" variant="primary" disabled={loading} className="self-start">
-          {loading ? "importing…" : "import"}
+    <ImportPage source="Obsidian" description="Keep note titles, tags and wiki links. Each new note becomes a draft.">
+      <div className="transfer-form grid gap-6">
+        <ImportFiles
+          accept=".md,.zip"
+          disabled={loading}
+          onFiles={files => {
+            setFile(files[0]);
+            setError("");
+            setResults(null);
+          }}
+        >
+          {file ? file.name : "Markdown note (.md) or zipped vault (.zip)"}
+        </ImportFiles>
+        {error && <Notice role="alert">{error}</Notice>}
+        <Button variant="primary" disabled={loading} onClick={handleImport}>
+          <ArrowDownToLine size={18} aria-hidden /> {loading ? "Importing…" : "Import notes"}
         </Button>
-      </form>
-
-      {error && <p role="alert" className="mt-4 text-danger text-sm">{error}</p>}
-
+      </div>
       {results && (
-        <div className="mt-6">
-          <p className="text-sm font-medium mb-2">
-            {results.filter((r) => r.created).length} pages created,{" "}
-            {results.filter((r) => !r.created).length} skipped (already exist)
-          </p>
-          <ul className="divide-y divide-border border border-border rounded">
-            {results.map((r) => (
-              <li key={r.slug} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span>{r.title}</span>
-                <span className={r.created ? "text-success" : "text-muted"}>
-                  {r.created ? "created" : "skipped"}
-                </span>
-              </li>
+        <Section title={`${plural(created, "draft", "drafts")} created · ${results.length - created} skipped`} aria-live="polite">
+          <IndexList>
+            {results.map((r, index) => (
+              <IndexRow
+                key={`${r.slug}-${index}`}
+                title={r.title}
+                href={`/articles/${encodeURIComponent(r.slug)}`}
+                meta={<Chip tone={r.created ? "success" : "default"}>{r.created ? "Created" : "Already exists"}</Chip>}
+              />
             ))}
-          </ul>
-        </div>
+          </IndexList>
+        </Section>
       )}
-    </Page>
+    </ImportPage>
   );
 }

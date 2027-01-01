@@ -60,7 +60,7 @@ export function truncateText(
   return truncated + suffix;
 }
 
-export function stripHtml(html: string): string {
+function textContent(html: string): string {
   return html
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&")
@@ -68,9 +68,18 @@ export function stripHtml(html: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#039;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/&nbsp;/g, " ");
+}
+
+export function stripHtml(html: string): string {
+  return textContent(html).replace(/\s+/g, " ").trim();
+}
+
+export function revisionText(html: string): string {
+  return html.split(/<\/?pre\b[^>]*>/i).flatMap((block, index) => {
+    if (index % 2 === 1) return textContent(block.replace(/<br\b[^>]*>/gi, "\n"));
+    return block.split(/<\/?(?:p|div|br|h[1-6]|li|ul|ol|blockquote|hr)\b[^>]*>/i).map(stripHtml);
+  }).filter(Boolean).join("\n");
 }
 
 export function wordCount(text: string): number {

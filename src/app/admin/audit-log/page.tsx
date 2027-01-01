@@ -1,38 +1,53 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Button, CodeBlock, DataTable, EmptyState, Input, LinkButton, LoadingState, Page, PageHeader, Select } from "@/components/ui";
+import { useAdmin } from "@/components/AdminContext";
+import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight, Download, SlidersHorizontal } from "lucide-react";
+import { useFolio } from "@/components/SkinContext";
+import { plural } from "@/lib/utils";
+import { SignInPage } from "@/components/SignInPage";
+import { Button, Chip, CodeBlock, DataTable, EmptyState, Field, IndexList, IndexRow, Input, LinkButton, LoadingState, Page, PageHeader, Select, Sheet } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 const TRAIL = [TRAIL_ROOTS.admin, { label: "audit log" }];
 
 type AuditEntry = {
   id: string;
-  userId: string | null;
   username: string | null;
   action: string;
   entityType: string;
   entityId: string | null;
   entityLabel: string | null;
   severity: string;
-  actorType: string;
   success: boolean;
   metadata: Record<string, unknown> | null;
   createdAt: string;
 };
 
 const ACTION_LABELS: Record<string, string> = {
-  "admin.failed_operation": "admin operation failed",
-  "article.create": "page created",
-  "article.delete": "page deleted",
-  "article.restore": "page restored",
-  "article.status_change": "status changed",
-  "category.create": "space created",
-  "category.delete": "space deleted",
-  "export.create": "export created",
-  "revision.revert": "revision reverted",
-  "user.delete": "user deleted",
-  "user.role_change": "role changed",
+  "admin.failed_operation": "Admin operation failed",
+  "api_token.create": "API token created",
+  "api_token.revoke": "API token revoked",
+  "article.create": "Page created",
+  "article.delete": "Page deleted",
+  "article.restore": "Page restored",
+  "article.status_change": "Status changed",
+  "category.create": "Space created",
+  "category.delete": "Space deleted",
+  "collection.create": "Collection created",
+  "collection.update": "Collection updated",
+  "collection.delete": "Collection deleted",
+  "collection.import": "Collection imported",
+  "collection.item.create": "Item created",
+  "collection.item.delete": "Item deleted",
+  "collection.view.create": "View created",
+  "collection.view.update": "View updated",
+  "collection.view.delete": "View deleted",
+  "export.create": "Export created",
+  "preset.apply": "Preset applied",
+  "revision.revert": "Revision reverted",
+  "user.delete": "User deleted",
+  "user.role_change": "Role changed",
 };
 
 const ACTION_COLOURS: Record<string, string> = {
@@ -54,132 +69,166 @@ const SEVERITY_COLOURS: Record<string, string> = {
   critical: "text-danger",
 };
 
+const time = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+});
+
+function AuditDetails({ metadata }: Pick<AuditEntry, "metadata">) {
+  if (!metadata || !Object.keys(metadata).length) return null;
+  return (
+    <details className="audit-details">
+      <summary className="flex items-center cursor-pointer gap-1">Details <ChevronRight size={16} aria-hidden /></summary>
+      <CodeBlock>{JSON.stringify(metadata, null, 2)}</CodeBlock>
+    </details>
+  );
+}
+
 export default function AuditLogPage() {
+  return useAdmin() ? <AuditLog /> : <SignInPage admin trail={TRAIL} />;
+}
+
+function AuditLog() {
   const [logs, setLogs] = useState<AuditEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [actionFilter, setActionFilter] = useState("");
-  const [actorFilter, setActorFilter] = useState("");
-  const [targetFilter, setTargetFilter] = useState("");
-  const [severityFilter, setSeverityFilter] = useState("");
-  const [successFilter, setSuccessFilter] = useState("");
-  const [dateFromFilter, setDateFromFilter] = useState("");
-  const [dateToFilter, setDateToFilter] = useState("");
+  const folio = useFolio();
+  const [open, setOpen] = useState(false);
+  const [filters, setFilters] = useState(() => new URLSearchParams());
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const url = `/api/admin/audit-log?page=${page}&${filters}`;
+  const exportHref = `/api/admin/audit-log?download=1&redaction=standard&${filters}`;
 
-  const buildParams = useCallback((nextPage = page) => {
-    const params = new URLSearchParams({ page: String(page) });
-    if (actionFilter) params.set("action", actionFilter);
-    if (actorFilter) params.set("actor", actorFilter);
-    if (targetFilter) params.set("target", targetFilter);
-    if (severityFilter) params.set("severity", severityFilter);
-    if (successFilter) params.set("success", successFilter);
-    if (dateFromFilter) params.set("dateFrom", dateFromFilter);
-    if (dateToFilter) params.set("dateTo", dateToFilter);
-    params.set("page", String(nextPage));
-    return params;
-  }, [actionFilter, actorFilter, dateFromFilter, dateToFilter, page, severityFilter, successFilter, targetFilter]);
+  useEffect(() => {
+    let current = true;
+    fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then(data => {
+        if (!current) return;
+        setLogs(data.logs);
+        setTotal(data.total);
+        setPages(data.pages);
+        setError(false);
+      })
+      .catch(() => { if (current) setError(true); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [url]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const params = buildParams();
-    const res = await fetch(`/api/admin/audit-log?${params}`);
-    if (res.ok) {
-      const data = await res.json();
-      setLogs(data.logs);
-      setTotal(data.total);
-      setPages(data.pages);
+  function apply(form?: HTMLFormElement) {
+    const next = new URLSearchParams();
+    if (form) {
+      for (const [key, value] of new FormData(form)) {
+        if (typeof value === "string" && value) next.set(key, value);
+      }
     }
-    setLoading(false);
-  }, [buildParams]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const exportHref = `/api/admin/audit-log?${new URLSearchParams({
-    ...Object.fromEntries(buildParams(1)),
-    download: "1",
-    redaction: "standard",
-  })}`;
-
-  const hasFilters = Boolean(
-    actionFilter || actorFilter || targetFilter || severityFilter || successFilter || dateFromFilter || dateToFilter,
-  );
-
-  const resetPage = (setter: (value: string) => void) => (value: string) => {
-    setter(value);
+    if (next.toString() !== filters.toString() || page !== 1) setLoading(true);
+    setFilters(next);
     setPage(1);
-  };
+    setOpen(false);
+  }
 
-  return (
-    <Page trail={TRAIL} width="wide">
-      <PageHeader title="audit log" description={`${total} entries total`} />
+  function field(name: string) {
+    return { id: `audit-${name}`, name, defaultValue: filters.get(name) ?? "" };
+  }
 
-      <div role="group" aria-label="filter log" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Select
-          aria-label="filter by action"
-          value={actionFilter}
-          onChange={(e) => resetPage(setActionFilter)(e.target.value)}
-        >
+  const form = (
+    <form
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 audit-filters"
+      aria-label="filter log"
+      onChange={event => { if (!folio) apply(event.currentTarget); }}
+      onSubmit={event => { event.preventDefault(); apply(event.currentTarget); }}
+    >
+      <Field label="action" htmlFor="audit-action">
+        <Select {...field("action")}>
           <option value="">all actions</option>
-          {Object.entries(ACTION_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
+          {Object.entries(ACTION_LABELS).map(([key, label]) => (
+            <option key={key} value={key}>{label}</option>
           ))}
         </Select>
-        <Input
-          aria-label="filter by actor"
-          value={actorFilter}
-          onChange={(e) => resetPage(setActorFilter)(e.target.value)}
-          placeholder="actor"
-        />
-        <Input
-          aria-label="filter by target"
-          value={targetFilter}
-          onChange={(e) => resetPage(setTargetFilter)(e.target.value)}
-          placeholder="target"
-        />
-        <Select
-          aria-label="filter by severity"
-          value={severityFilter}
-          onChange={(e) => resetPage(setSeverityFilter)(e.target.value)}
-        >
-          <option value="">all severities</option>
+      </Field>
+      <Field label="actor" htmlFor="audit-actor">
+        <Input {...field("actor")} placeholder="username" />
+      </Field>
+      <Field label="target" htmlFor="audit-target">
+        <Input {...field("target")} placeholder="name or ID" />
+      </Field>
+      <Field label="severity" htmlFor="audit-severity">
+        <Select {...field("severity")}>
+          <option value="">All</option>
           <option value="info">info</option>
           <option value="warning">warning</option>
           <option value="high">high</option>
           <option value="critical">critical</option>
         </Select>
-        <Select
-          aria-label="filter by outcome"
-          value={successFilter}
-          onChange={(e) => resetPage(setSuccessFilter)(e.target.value)}
-        >
-          <option value="">all outcomes</option>
+      </Field>
+      <Field label="outcome" htmlFor="audit-success">
+        <Select {...field("success")}>
+          <option value="">All</option>
           <option value="true">succeeded</option>
           <option value="false">failed</option>
         </Select>
-        <Input
-          aria-label="from date"
-          type="date"
-          value={dateFromFilter}
-          onChange={(e) => resetPage(setDateFromFilter)(e.target.value)}
-        />
-        <Input
-          aria-label="to date"
-          type="date"
-          value={dateToFilter}
-          onChange={(e) => resetPage(setDateToFilter)(e.target.value)}
-        />
-        <LinkButton href={exportHref} prefetch={false}>export</LinkButton>
-      </div>
+      </Field>
+      <Field label="from" htmlFor="audit-dateFrom">
+        <Input {...field("dateFrom")} type="date" />
+      </Field>
+      <Field label="to" htmlFor="audit-dateTo">
+        <Input {...field("dateTo")} type="date" />
+      </Field>
+      {folio && <div className="account-actions col-span-full flex gap-3">
+        <Button type="submit" variant="primary">Apply filters</Button>
+        {filters.size > 0 && <Button onClick={() => apply()}>Clear</Button>}
+      </div>}
+    </form>
+  );
+
+  return (
+    <Page trail={TRAIL} width={folio ? "narrow" : "wide"}>
+      <PageHeader
+        title="audit log"
+        className="pages-heading"
+        description={error ? null : loading ? "Loading activity…" : plural(total, "entry", "entries")}
+        actions={<>
+          {folio && <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+            <SlidersHorizontal size={16} aria-hidden /> Filters{filters.size ? ` (${filters.size})` : ""}
+          </Button>}
+          <LinkButton href={exportHref} prefetch={false}><Download size={16} aria-hidden /> Export</LinkButton>
+        </>}
+      />
+      {folio ? open && <Sheet title="Filter activity" label="Audit filters" close={() => setOpen(false)}>{form}</Sheet> : form}
 
       {loading ? (
         <LoadingState />
+      ) : error ? (
+        <p role="alert" className="ui-field-error">Could not load activity. Check your access and refresh the page.</p>
       ) : logs.length === 0 ? (
         <EmptyState
           title="no entries found"
-          description={hasFilters ? "no entries match these filters." : "actions taken by administrators will appear here."}
+          description={filters.size ? "no entries match these filters." : "actions taken by administrators will appear here."}
         />
+      ) : folio ? (
+        <IndexList aria-label="audit log">
+          {logs.map(entry => (
+            <IndexRow
+              key={entry.id}
+              title={ACTION_LABELS[entry.action] ?? entry.action}
+              detail={<>
+                {entry.username ?? "system"} · {entry.entityType} {entry.entityLabel ?? entry.entityId}
+                <AuditDetails metadata={entry.metadata} />
+              </>}
+              meta={<>
+                <Chip tone={!entry.success || entry.severity === "critical" ? "danger" : entry.severity === "info" ? "default" : "warning"}>
+                  {entry.success ? entry.severity : `${entry.severity} / failed`}
+                </Chip>
+                <time dateTime={entry.createdAt}>{time.format(new Date(entry.createdAt))}</time>
+              </>}
+            />
+          ))}
+        </IndexList>
       ) : (
         <DataTable aria-label="audit log" className="min-w-[54rem]">
           <thead>
@@ -196,9 +245,7 @@ export default function AuditLogPage() {
             {logs.map((entry) => (
               <tr key={entry.id}>
                 <td className="text-muted whitespace-nowrap">
-                  {new Date(entry.createdAt).toLocaleString("en-US", {
-                    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-                  })}
+                  {time.format(new Date(entry.createdAt))}
                 </td>
                 <td className="font-medium text-heading">
                   {entry.username ?? <span className="text-muted italic">system</span>}
@@ -214,14 +261,7 @@ export default function AuditLogPage() {
                   {entry.entityLabel ?? entry.entityId ?? "—"}
                 </td>
                 <td className="ui-muted">
-                  {entry.metadata && Object.keys(entry.metadata).length > 0 ? (
-                    <details>
-                      <summary className="cursor-pointer">view</summary>
-                      <CodeBlock>{JSON.stringify(entry.metadata, null, 2)}</CodeBlock>
-                    </details>
-                  ) : (
-                    "—"
-                  )}
+                  <AuditDetails metadata={entry.metadata} />
                 </td>
               </tr>
             ))}
@@ -229,14 +269,14 @@ export default function AuditLogPage() {
         </DataTable>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center gap-2 mt-4">
-          <Button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            ← prev
+      {!loading && !error && pages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button disabled={page <= 1} onClick={() => { setLoading(true); setPage(page - 1); }}>
+            <ChevronLeft size={16} aria-hidden /> Prev
           </Button>
-          <span className="text-[12px] text-muted">page {page} of {pages}</span>
-          <Button disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-            next →
+          <span className="text-sm text-muted">Page {page} of {pages}</span>
+          <Button disabled={page >= pages} onClick={() => { setLoading(true); setPage(page + 1); }}>
+            Next <ChevronRight size={16} aria-hidden />
           </Button>
         </div>
       )}

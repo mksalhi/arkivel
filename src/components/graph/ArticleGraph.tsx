@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
 import * as d3 from "d3";
+import { jacketFor } from "@/components/ui/BookCover";
 
 type GraphNode = {
   id: string;
@@ -39,8 +40,8 @@ function detectClusters(nodes: GraphNode[], edges: GraphEdge[]): Map<string, num
   const adj = new Map<string, string[]>();
   nodes.forEach((n) => adj.set(n.id, []));
   edges.forEach((e) => {
-    const s = typeof e.source === "string" ? e.source : (e.source as GraphNode).id;
-    const t = typeof e.target === "string" ? e.target : (e.target as GraphNode).id;
+    const s = typeof e.source === "string" ? e.source : e.source.id;
+    const t = typeof e.target === "string" ? e.target : e.target.id;
     adj.get(s)?.push(t);
     adj.get(t)?.push(s);
   });
@@ -55,7 +56,7 @@ function detectClusters(nodes: GraphNode[], edges: GraphEdge[]): Map<string, num
         const lbl = labels.get(nb) ?? nb;
         freq.set(lbl, (freq.get(lbl) ?? 0) + 1);
       }
-      let best = labels.get(node.id)!;
+      let best = labels.get(node.id) ?? node.id;
       let bestCount = 0;
       freq.forEach((cnt, lbl) => { if (cnt > bestCount) { best = lbl; bestCount = cnt; } });
       labels.set(node.id, best);
@@ -81,49 +82,29 @@ const CHART_COLORS = [
   "var(--color-chart-6)",
 ] as const;
 
-const CATEGORY_COLORS: Record<string, string> = {
-  People: CHART_COLORS[0],
-  Places: CHART_COLORS[1],
-  Organizations: CHART_COLORS[2],
-  Events: CHART_COLORS[3],
-  Things: CHART_COLORS[4],
-  Concepts: CHART_COLORS[5],
-};
-
-function getCategoryColor(category: string | null): string {
-  if (!category) return "var(--color-muted)";
-  return CATEGORY_COLORS[category] || CHART_COLORS[
-    Math.abs(hashString(category)) % CHART_COLORS.length
-  ];
-}
-
-function hashString(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const chr = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + chr;
-    hash |= 0;
-  }
-  return hash;
+function pageColor(slug: string | null) {
+  if (!slug) return "var(--color-muted)";
+  const { paper, print, ink } = jacketFor(slug);
+  return ink === "#ffffff" ? `light-dark(${paper}, ${print})` : `light-dark(${print}, ${paper})`;
 }
 
 export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, clusterMode }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const simulationRef = useRef<d3.Simulation<GraphNode, GraphEdge> | null>(null);
 
-  const buildGraph = useCallback(() => {
-    const svg = d3.select(svgRef.current);
+  useEffect(() => {
+    const canvas = svgRef.current;
+    if (!canvas?.parentElement) return;
+    const svg = d3.select(canvas);
     svg.selectAll("*").remove();
 
     if (nodes.length === 0) return;
 
-    const container = svgRef.current!.parentElement!;
+    const container = canvas.parentElement;
     const width = container.clientWidth;
     const height = container.clientHeight;
 
     svg.attr("width", width).attr("height", height);
 
-    // Create zoomable group
     const g = svg.append("g");
 
     const zoom = d3.zoom<SVGSVGElement, unknown>()
@@ -132,15 +113,12 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
         g.attr("transform", event.transform);
       });
 
-    svg.call(zoom as unknown as (selection: d3.Selection<SVGSVGElement | null, unknown, null, undefined>) => void);
+    svg.call(zoom);
 
-    // Deep clone nodes and edges so d3 can mutate them
     const nodeData: GraphNode[] = nodes.map((n) => ({ ...n }));
     const edgeData: GraphEdge[] = edges.map((e) => ({ ...e }));
 
-    // Cluster detection
     const clusterMap = clusterMode ? detectClusters(nodeData, edgeData) : new Map<string, number>();
-    const clusterColors = CHART_COLORS as readonly string[];
 
     // Hull group (drawn below nodes)
     const hullGroup = g.append("g").attr("class", "hulls");
@@ -151,7 +129,7 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
       nodeData.forEach((nd) => {
         const cid = clusterMap.get(nd.id) ?? 0;
         if (!byCluster.has(cid)) byCluster.set(cid, []);
-        byCluster.get(cid)!.push([nd.x ?? 0, nd.y ?? 0]);
+        byCluster.get(cid)?.push([nd.x ?? 0, nd.y ?? 0]);
       });
 
       const hulls: { cid: number; hull: [number, number][] }[] = [];
@@ -173,16 +151,17 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
           if (d.hull.length < 3) return "";
           return `M${d.hull.map((p) => p.join(",")).join("L")}Z`;
         })
-        .attr("fill", (d) => clusterColors[d.cid % clusterColors.length])
+        .attr("fill", (d) => CHART_COLORS[d.cid % CHART_COLORS.length])
         .attr("fill-opacity", 0.08)
-        .attr("stroke", (d) => clusterColors[d.cid % clusterColors.length])
+        .attr("stroke", (d) => CHART_COLORS[d.cid % CHART_COLORS.length])
         .attr("stroke-width", 1.5)
         .attr("stroke-opacity", 0.3);
 
       sel.exit().remove();
     }
 
-    // Create simulation
+    const compact = width < 600;
+    const labeled = nodeData.length <= 50;
     const simulation = d3
       .forceSimulation<GraphNode>(nodeData)
       .force(
@@ -192,20 +171,18 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
           .id((d) => d.id)
           .distance(80)
       )
-      .force("charge", d3.forceManyBody().strength(-200))
-      .force("center", d3.forceCenter(width / 2, height / 2))
-      .force("collision", d3.forceCollide().radius(20));
+      .force("charge", d3.forceManyBody().strength(compact ? -40 : -180))
+      .force("x", d3.forceX(width / 2).strength(0.06 * height / width))
+      .force("y", d3.forceY(height / 2).strength(0.06 * width / height))
+      .force("collision", d3.forceCollide(labeled ? compact ? 39 : 78 : 20).iterations(2));
 
-    simulationRef.current = simulation;
-
-    // Draw edges
     const link = g
       .append("g")
       .selectAll<SVGLineElement, GraphEdge>("line")
       .data(edgeData)
       .enter()
       .append("line")
-      .attr("stroke", (d) => d.type === "semantic" ? "var(--color-danger)" : "var(--color-border-light)")
+      .attr("stroke", (d) => d.type === "semantic" ? "var(--color-danger)" : "var(--color-muted)")
       .attr("stroke-width", (d) => d.type === "semantic" ? 1.5 : 1)
       .attr("stroke-opacity", 0.6)
       .attr("stroke-dasharray", (d) => d.type === "semantic" ? "4,2" : "none");
@@ -217,39 +194,33 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
       .data(nodeData)
       .enter()
       .append("circle")
-      .attr("r", (d) => (d.slug === centerSlug ? 10 : 6))
+      .attr("r", (d) => (d.slug === centerSlug ? 12 : 8))
       .attr("fill", (d) => clusterMode
-        ? clusterColors[(clusterMap.get(d.id) ?? 0) % clusterColors.length]
-        : getCategoryColor(d.category)
+        ? CHART_COLORS[(clusterMap.get(d.id) ?? 0) % CHART_COLORS.length]
+        : pageColor(d.categorySlug)
       )
       .attr("stroke", (d) => (d.slug === centerSlug ? "var(--color-heading)" : "var(--color-surface)"))
       .attr("stroke-width", (d) => (d.slug === centerSlug ? 2 : 1))
       .attr("pointer-events", "none");
 
-    // Tooltip
     const tooltip = d3
       .select(container)
       .append("div")
-      .attr(
-        "style",
-        "position:absolute;pointer-events:none;background:var(--color-surface);border:1px solid var(--color-border);padding:4px 8px;font-size:12px;display:none;z-index:20;white-space:nowrap;"
-      );
+      .attr("class", "graph-tooltip");
 
     const coarsePointer = window.matchMedia("(hover: none), (pointer: coarse)").matches;
     let tooltipNodeId: string | null = null;
 
     const showTooltip = (d: GraphNode) => {
-      tooltip
-        .style("display", "block")
-        .html(
-          `<strong>${d.title}</strong>${d.category ? `<br/><span style="color:var(--color-muted)">${d.category}</span>` : ""}`
-        );
+      tooltip.style("display", "block").text("");
+      tooltip.append("strong").text(d.title);
+      if (d.category) tooltip.append("div").text(d.category);
     };
     const moveTooltip = (clientX: number, clientY: number) => {
       const rect = container.getBoundingClientRect();
       tooltip
-        .style("left", `${clientX - rect.left + 12}px`)
-        .style("top", `${clientY - rect.top - 10}px`);
+        .style("left", `${Math.max(8, Math.min(clientX - rect.left + 12, width - (tooltip.node()?.offsetWidth ?? 0) - 8))}px`)
+        .style("top", `${Math.max(8, Math.min(clientY - rect.top - 10, height - (tooltip.node()?.offsetHeight ?? 0) - 8))}px`);
     };
     const hideTooltip = () => {
       tooltip.style("display", "none");
@@ -263,7 +234,7 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
       .data(nodeData)
       .enter()
       .append("circle")
-      .attr("r", (d) => (d.slug === centerSlug ? 16 : 14))
+      .attr("r", (d) => (d.slug === centerSlug ? 18 : 16))
       .attr("fill", "transparent")
       .attr("pointer-events", "all")
       .attr("cursor", "pointer")
@@ -308,63 +279,59 @@ export default function ArticleGraph({ nodes, edges, onNodeClick, centerSlug, cl
 
     // Tapping empty canvas, an edge, or a hull dismisses a tap-opened tooltip.
     svg.on("click", (event: MouseEvent) => {
-      if ((event.target as Element | null)?.tagName !== "circle") hideTooltip();
+      if (!(event.target instanceof SVGCircleElement)) hideTooltip();
     });
 
-    // Labels for larger graphs (only show if few nodes)
-    if (nodeData.length <= 50) {
-      g.append("g")
-        .selectAll<SVGTextElement, GraphNode>("text")
-        .data(nodeData)
-        .enter()
-        .append("text")
-        .text((d) => d.title.length > 20 ? d.title.slice(0, 18) + "..." : d.title)
-        .attr("font-size", "11px")
-        .attr("dx", 10)
-        .attr("dy", 3)
-        .attr("fill", "var(--color-foreground)")
-        .attr("pointer-events", "none");
-    }
+    const limit = compact ? 9 : 20;
+    const labels = g.append("g")
+      .selectAll<SVGTextElement, GraphNode>("text")
+      .data(labeled ? nodeData : [])
+      .join("text")
+      .text(d => d.title.length > limit ? d.title.slice(0, limit - 1).trimEnd() + "…" : d.title)
+      .attr("text-anchor", "middle")
+      .attr("dy", 26)
+      .attr("fill", "var(--color-foreground)")
+      .attr("pointer-events", "none");
 
-    // Tick
-    simulation.on("tick", () => {
+    function draw() {
       updateHulls();
       link
-        .attr("x1", (d) => ((d.source as GraphNode).x ?? 0))
-        .attr("y1", (d) => ((d.source as GraphNode).y ?? 0))
-        .attr("x2", (d) => ((d.target as GraphNode).x ?? 0))
-        .attr("y2", (d) => ((d.target as GraphNode).y ?? 0));
+        .attr("x1", (d) => typeof d.source === "string" ? 0 : d.source.x ?? 0)
+        .attr("y1", (d) => typeof d.source === "string" ? 0 : d.source.y ?? 0)
+        .attr("x2", (d) => typeof d.target === "string" ? 0 : d.target.x ?? 0)
+        .attr("y2", (d) => typeof d.target === "string" ? 0 : d.target.y ?? 0);
 
       node.attr("cx", (d) => d.x ?? 0).attr("cy", (d) => d.y ?? 0);
       hit.attr("cx", (d) => d.x ?? 0).attr("cy", (d) => d.y ?? 0);
 
-      if (nodeData.length <= 50) {
-        g.selectAll<SVGTextElement, GraphNode>("text")
-          .attr("x", (d) => d.x ?? 0)
-          .attr("y", (d) => d.y ?? 0);
-      }
-    });
+      labels.attr("x", d => d.x ?? 0).attr("y", d => d.y ?? 0);
+    }
 
-    // Cleanup tooltip on unmount
+    simulation.on("tick", draw);
+    simulation.stop().tick(Math.max(1, Math.min(120, Math.floor(12000 / nodeData.length))));
+    draw();
+    const bounds = g.node()?.getBBox();
+    if (bounds) {
+      const w = Math.max(width, bounds.width + 48);
+      const h = Math.max(height, bounds.height + 48);
+      const x = bounds.x - (w - bounds.width) / 2;
+      const y = bounds.y - (h - bounds.height) / 2;
+      svg.attr("viewBox", `${x} ${y} ${w} ${h}`);
+    }
+    svg.call(zoom.transform, d3.zoomIdentity);
+
     return () => {
+      svg.on(".zoom", null).on("click", null);
       tooltip.remove();
       simulation.stop();
     };
   }, [nodes, edges, onNodeClick, centerSlug, clusterMode]);
 
-  useEffect(() => {
-    const cleanup = buildGraph();
-    return () => {
-      if (cleanup) cleanup();
-      if (simulationRef.current) {
-        simulationRef.current.stop();
-      }
-    };
-  }, [buildGraph]);
-
   return (
     <svg
       ref={svgRef}
+      role="img"
+      aria-label="Connections between pages. Use List view to open a page by name."
       // touch-action none lets d3-zoom own pinch/pan gestures on touch screens
       style={{ width: "100%", height: "100%", background: "var(--color-surface)", touchAction: "none" }}
     />

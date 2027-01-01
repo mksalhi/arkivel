@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null);
   const [providers, setProviders] = useState<string[]>([]);
   useEffect(() => {
     fetch("/api/auth/check").then(r => r.json()).then(data => {
@@ -62,11 +62,11 @@ export default function LoginPage() {
       loadingLabel="logging in…"
       alternateText="don't have an account?"
       alternateHref={registrationOpen ? "/register" : undefined}
-      afterForm={<div className="mt-4 space-y-2">
+      afterForm={(providers.length > 0 || registrationOpen === false) && <div className="mt-4 grid gap-3">
         {providers.map(provider => <Button key={provider} type="button" onClick={() => signIn(provider, { callbackUrl: loginDestination(new URLSearchParams(window.location.search).get("next")) })}>
           continue with {provider === "github" ? "GitHub" : "Google"}
         </Button>)}
-        {!registrationOpen && <p className="text-[12px] text-muted">New accounts are managed by your administrator.</p>}
+        {registrationOpen === false && <p className="text-sm text-muted">New accounts are managed by your administrator.</p>}
       </div>}
       alternateLabel="register"
     >
@@ -75,11 +75,11 @@ export default function LoginPage() {
           id="login-username"
           type="text"
           autoComplete="username"
+          autoCapitalize="none"
           spellCheck={false}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
-          placeholder="username"
         />
       </Field>
 
@@ -91,7 +91,6 @@ export default function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          placeholder="password"
         />
       </Field>
     </AuthFormShell>

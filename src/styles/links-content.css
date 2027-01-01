@@ -8,18 +8,9 @@
 }
 
 /* Inline prose links need underline for accessibility (axe link-in-text-block) */
-html:not([data-site-mode="media"]) :is(.wiki-portal-body a, .wiki-content p a, p a) {
+html:not([data-site-mode="media"]) :is(.ui-disclosure-body a, .article-reader-content a, p a) {
   text-decoration: underline;
-}
-
-.wiki-portal-body .wiki-compact-list-title,
-.wiki-portal-body .wiki-compact-list-meta {
-  text-decoration: none;
-}
-
-.wiki-portal-body .wiki-compact-list-title:hover,
-.wiki-portal-body .wiki-compact-list-meta:hover {
-  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 /* ── MediaWiki-style headings with bottom border ── */
@@ -138,8 +129,9 @@ html[data-theme="dark"] .wiki-infobox-image img {
   padding-inline-start: 1.5rem;
   position: relative;
 }
-.footnote-item::before {
+.footnote-item > sup {
   position: absolute;
+  top: 0.725em;
   inset-inline-start: 0;
   font-weight: 700;
   color: var(--color-accent);
@@ -192,40 +184,6 @@ html[data-theme="dark"] .wiki-infobox-image img {
   flex: 1;
   padding: 0.35rem 0.5rem;
   font-size: 0.8rem;
-}
-
-/* ── Table of Contents ── */
-.wiki-toc {
-  display: inline-block;
-  min-width: 200px;
-  max-width: 350px;
-  border: 1px solid var(--color-toc-border);
-  background: var(--color-toc-bg);
-  padding: 0.6rem 1rem 0.6rem 0.75rem;
-  margin: 0.5rem 0 1rem;
-  font-size: 0.85rem;
-}
-.wiki-toc-title {
-  font-weight: 700;
-  text-align: center;
-  margin-bottom: 0.4rem;
-  color: var(--color-heading);
-  font-size: 0.9rem;
-}
-.wiki-toc ol {
-  list-style: decimal;
-  padding-inline-start: 1.75rem;
-  margin: 0;
-}
-.wiki-toc li {
-  margin: 0.15rem 0;
-}
-.wiki-toc a {
-  color: var(--color-wiki-link);
-  text-decoration: none;
-}
-.wiki-toc a:hover {
-  text-decoration: underline;
 }
 
 /* ── Article tabs (Article | Edit | History) ── */

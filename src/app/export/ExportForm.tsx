@@ -1,167 +1,84 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button, Page, PageHeader, Select } from "@/components/ui";
+import { useState } from "react";
+import { Download, FileArchive, FileText } from "lucide-react";
+import { Button, Field, Notice, Page, PageHeader, Select } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
-const TRAIL = [TRAIL_ROOTS.library, { label: "export" }];
-
-type Category = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
-export default function ExportForm() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [scope, setScope] = useState<"all" | "category">("all");
-  const [categorySlug, setCategorySlug] = useState("");
-  const [format, setFormat] = useState<"markdown" | "zip">("markdown");
+export default function ExportForm({ admin, spaces }: {
+  admin: boolean;
+  spaces: { slug: string; name: string }[];
+}) {
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/categories")
-      .then((r) => r.json())
-      .then((data) => setCategories(Array.isArray(data) ? data : []))
-      .catch(() => setCategories([]));
-  }, []);
-
-  async function handleExport() {
+  async function handleExport(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const category = String(data.get("category") ?? "");
+    const format = data.get("format") === "zip" ? "zip" : "markdown";
     setLoading(true);
+    setFailed(false);
     try {
-      const params = new URLSearchParams();
-      if (scope === "category" && categorySlug) {
-        params.set("category", categorySlug);
-      }
+      const query = category ? `?category=${encodeURIComponent(category)}` : "";
+      const res = await fetch(`/api/export/${format}${query}`);
+      if (!res.ok) throw new Error("Export failed");
 
-      const endpoint = format === "markdown" ? "/api/export/markdown" : "/api/export/zip";
-
-      const url = `${endpoint}?${params.toString()}`;
-      const res = await fetch(url);
-
-      if (!res.ok) {
-        throw new Error("export failed");
-      }
-
-      const blob = await res.blob();
-      const downloadUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = downloadUrl;
-      const base = scope === "category" ? `wiki-export-${categorySlug}` : "wiki-export";
-      a.download = format === "markdown" ? `${base}.md` : `${base}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(downloadUrl);
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      const base = category ? `wiki-export-${category}` : "wiki-export";
+      link.download = `${base}.${format === "zip" ? "zip" : "md"}`;
+      link.click();
+      URL.revokeObjectURL(url);
     } catch {
-      alert("export failed. please try again.");
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Page trail={TRAIL}>
+    <Page width="narrow" trail={[TRAIL_ROOTS.library, { label: "Export" }]}>
       <PageHeader
-        title="export"
-        description="export your wiki pages as a single downloadable file. choose the scope and format below."
+        title="Export pages"
+        description={admin
+          ? "Download your whole library or just one space."
+          : "Download published pages as a single Markdown file."}
       />
-
-      <div className="max-w-lg space-y-4">
-        {/* Scope selection */}
-        <fieldset className="border border-border p-3">
-          <legend className="px-2 text-[12px] font-bold text-muted">
-            scope
-          </legend>
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-[13px] text-foreground cursor-pointer">
-              <input
-                type="radio"
-                name="scope"
-                value="all"
-                checked={scope === "all"}
-                onChange={() => setScope("all")}
-              />
-              entire wiki
-            </label>
-            <label className="flex items-center gap-2 text-[13px] text-foreground cursor-pointer">
-              <input
-                type="radio"
-                name="scope"
-                value="category"
-                checked={scope === "category"}
-                onChange={() => setScope("category")}
-              />
-              by space
-            </label>
-
-            {scope === "category" && (
-              <Select
-                value={categorySlug}
-                onChange={(e) => setCategorySlug(e.target.value)}
-                className="ml-6 max-w-xs"
-              >
-                <option value="">select a space…</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </div>
-        </fieldset>
-
-        {/* Format selection */}
-        <fieldset className="border border-border p-3">
-          <legend className="px-2 text-[12px] font-bold text-muted">
-            format
-          </legend>
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-[13px] text-foreground cursor-pointer">
-              <input
-                type="radio"
-                name="format"
-                value="markdown"
-                checked={format === "markdown"}
-                onChange={() => setFormat("markdown")}
-              />
-              markdown (.md)
-              <span className="text-[11px] text-muted">
-                &mdash; one readable file, useful for backups
+      <form className="transfer-form grid gap-6" onSubmit={handleExport}>
+        <Field label="Space" htmlFor="export-space">
+          <Select name="category" id="export-space">
+            <option value="">All spaces</option>
+            {spaces.map(space => <option key={space.slug} value={space.slug}>{space.name}</option>)}
+          </Select>
+        </Field>
+        {admin && (
+          <fieldset className="export-formats grid gap-3">
+            <legend className="ui-label mb-2">File format</legend>
+            <label className="flex cursor-pointer items-center gap-3">
+              <FileText aria-hidden />
+              <span className="flex-1">
+                <strong>Markdown</strong>
+                <span className="block text-muted">One .md file with all published pages.</span>
               </span>
+              <input type="radio" name="format" value="markdown" defaultChecked />
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-foreground cursor-pointer">
-              <input
-                type="radio"
-                name="format"
-                value="zip"
-                checked={format === "zip"}
-                onChange={() => setFormat("zip")}
-              />
-              zip archive (.zip)
-              <span className="text-[11px] text-muted">
-                &mdash; one markdown file per page, organized by space
+            <label className="flex cursor-pointer items-center gap-3">
+              <FileArchive aria-hidden />
+              <span className="flex-1">
+                <strong>ZIP archive</strong>
+                <span className="block text-muted">One file per page, including drafts, grouped by space.</span>
               </span>
+              <input type="radio" name="format" value="zip" />
             </label>
-          </div>
-        </fieldset>
-
-        {/* Download button */}
-        <Button
-          variant="primary"
-          onClick={handleExport}
-          disabled={loading || (scope === "category" && !categorySlug)}
-        >
-          {loading ? "exporting…" : "download"}
-        </Button>
-
-        {loading && (
-          <p className="text-[12px] text-muted italic">
-            preparing the export…
-          </p>
+          </fieldset>
         )}
-      </div>
+        {failed && <Notice role="alert">The download failed. Check your connection and try again.</Notice>}
+        <Button type="submit" variant="primary" disabled={loading}>
+          <Download size={18} aria-hidden /> {loading ? "Preparing download…" : "Download"}
+        </Button>
+      </form>
     </Page>
   );
 }

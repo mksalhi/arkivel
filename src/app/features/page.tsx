@@ -1,110 +1,55 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { BookOpen, History, PencilLine, Puzzle, Users } from "lucide-react";
 import { DocsText, splitFeature } from "@/components/DocsText";
-import {
-  FeatureItem,
-  InlineCode,
-  LinkButton,
-  Page,
-  PageHeader,
-  SectionPanel,
-} from "@/components/ui";
+import { Disclosure, FeatureItem, InlineCode, LinkButton, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { getEnabledModules } from "@/modules/enabled";
 import { MODULES } from "@/modules/registry";
 
 export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "features",
-  description: "the focused arkivel wiki feature set.",
-};
+export const metadata = { title: "Features", description: "Explore the tools available in this library." };
 
 export default async function FeaturesPage() {
   const enabled = new Set(await getEnabledModules());
-  // "find and connect" composes from the registry: each enabled module's feature lines follow the core's.
-  const moduleFeatures = MODULES.filter((module) => enabled.has(module.id)).flatMap((module) =>
-    module.docs.features.map((feature, index) => ({ key: `${module.id}-${index}`, ...splitFeature(feature) })),
-  );
+  const features = MODULES.filter(module => enabled.has(module.id)).flatMap(module => module.docs.features);
 
   return (
-    <Page trail={[TRAIL_ROOTS.reference, { label: "features" }]}>
+    <Page width="narrow" trail={[TRAIL_ROOTS.reference, { label: "Features" }]}>
       <PageHeader
-        kicker="reference"
-        title="features"
-        description="a focused wiki for writing, finding, connecting, and keeping durable pages."
-        actions={
-          <>
-            <LinkButton href="/help">help</LinkButton>
-            {enabled.has("api") && <LinkButton href="/api-docs">api reference</LinkButton>}
-          </>
-        }
+        title="Features"
+        description={metadata.description}
+        actions={<>
+          <LinkButton href="/help">Help</LinkButton>
+          {enabled.has("api") && <LinkButton href="/api-docs">API reference</LinkButton>}
+        </>}
       />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SectionPanel title="write" bodyClassName="text-[13px]">
-          <ul className="list-disc space-y-2 pl-5">
-            <FeatureItem title="in-place editor">
-              in folio the page is the editor: a big title, a property list, and a bare body with a{" "}
-              <InlineCode>/</InlineCode> block menu and a selection toolbar for headings, lists, links,
-              wiki links, tables and code blocks. the wiki skin keeps a framed form with a toolbar.
-            </FeatureItem>
-            <FeatureItem title="page reader">
-              read with navigation on the left and the page outline and backlinks on the right.
-            </FeatureItem>
-          </ul>
-        </SectionPanel>
-
-        <SectionPanel title="find and connect" bodyClassName="text-[13px]">
-          <ul className="list-disc space-y-2 pl-5">
-            <FeatureItem title="search">
-              search page titles and content from the <InlineCode>⌘K</InlineCode> command palette or the full{" "}
-              <Link href="/search">search page</Link>.
-            </FeatureItem>
-            <FeatureItem title="skins">
-              choose <em>folio</em>, <em>wiki</em>, the serif <em>editorial</em> skin, or the dense <em>compact</em> workspace in{" "}
-              <Link href="/settings">settings</Link>, in light or dark mode.
-            </FeatureItem>
-            <FeatureItem title="categories and tags">
-              organize pages in hierarchical <Link href="/categories">categories</Link> and browse
-              reusable <Link href="/tags">tags</Link>.
-            </FeatureItem>
-            {moduleFeatures.map((feature) => (
-              <FeatureItem key={feature.key} title={feature.title}>
-                {feature.body && <DocsText text={feature.body} />}
-              </FeatureItem>
-            ))}
-          </ul>
-        </SectionPanel>
-
-        <SectionPanel title="history" bodyClassName="text-[13px]">
-          <ul className="list-disc space-y-2 pl-5">
-            <FeatureItem title="revisions">
-              every saved edit snapshots the previous page so its history remains inspectable.
-            </FeatureItem>
-            <FeatureItem title="diff">
-              compare any saved revision with another revision or the current page in line or
-              inline view.
-            </FeatureItem>
-            <FeatureItem title="blame">
-              trace each paragraph to the revision, editor, date, and edit summary that introduced it.
-            </FeatureItem>
-          </ul>
-        </SectionPanel>
-
-        <SectionPanel title="access" bodyClassName="text-[13px]">
-          <ul className="list-disc space-y-2 pl-5">
-            <FeatureItem title="accounts and admin">
-              account sessions protect write operations. administrators manage users, categories,
-              tags, redirects and the audit log from{" "}
-              <Link href="/admin">admin</Link>.
-            </FeatureItem>
-            <FeatureItem title="modules">
-              choose a starting point with <InlineCode>ARKIVEL_PRESET</InlineCode>. add collections or customize modules in{" "}
-              <Link href="/admin/setup">admin › setup</Link>.
-            </FeatureItem>
-          </ul>
-        </SectionPanel>
+      <div className="grid gap-3">
+        <Disclosure icon={<BookOpen />} title="Library and reader" open>
+          <p>Group pages by topic in <Link href="/categories">spaces</Link>. Use <Link href="/tags">tags</Link> to connect related work, or <Link href="/search">search</Link> the titles and text of published pages.</p>
+          <p>In Folio, browse illustrated covers, switch between a grid and a list, or hide navigation while you read. Open Contents to see headings and backlinks.</p>
+          <p>Folio, Wiki, Editorial and Compact present the same library. Save your preferred skin in <Link href="/settings">Settings</Link>.</p>
+        </Disclosure>
+        <Disclosure icon={<PencilLine />} title="Editing and publishing">
+          <p>Use headings, lists, links, tables and code blocks. In Folio, select text for formatting or type <InlineCode>/</InlineCode> to insert a block. The other skins keep the toolbar visible.</p>
+          <p>Start with a draft, mark a page for review or publish it. Pin important pages in their space.</p>
+        </Disclosure>
+        <Disclosure icon={<History />} title="Revision history">
+          <p>Each save keeps the previous version. Compare two versions line by line or inline, trace a paragraph to its first revision or restore an earlier edit.</p>
+        </Disclosure>
+        {features.length > 0 && (
+          <Disclosure icon={<Puzzle />} title="Enabled modules">
+            <ul className="grid gap-3">
+              {features.map(line => {
+                const { title, body } = splitFeature(line);
+                return <FeatureItem key={line} title={title}>{body && <DocsText text={body} />}</FeatureItem>;
+              })}
+            </ul>
+          </Disclosure>
+        )}
+        <Disclosure icon={<Users />} title="Administration">
+          <p>Administrators manage accounts, spaces, tags, redirects and audit logs in <Link href="/admin">Admin</Link>.</p>
+          <p>The <InlineCode>ARKIVEL_PRESET</InlineCode> setting selects the starting interface and default modules. Open <Link href="/admin/setup">Setup</Link> to add collections or customize modules.</p>
+        </Disclosure>
       </div>
     </Page>
   );

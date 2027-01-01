@@ -1,6 +1,9 @@
 "use client";
 
+import { useLoggedIn } from "@/components/AdminContext";
 import { useEffect, useState } from "react";
+import { Monitor, Smartphone } from "lucide-react";
+import { SignInPage } from "@/components/SignInPage";
 import { Button, Chip, EmptyState, IndexList, IndexRow, LoadingState, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
@@ -26,6 +29,10 @@ function parseUA(ua: string | null): string {
 }
 
 export default function SessionsPage() {
+  return useLoggedIn() ? <Sessions /> : <SignInPage trail={TRAIL} />;
+}
+
+function Sessions() {
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
   const [error, setError] = useState("");
   const [revoking, setRevoking] = useState(false);
@@ -36,7 +43,7 @@ export default function SessionsPage() {
         if (!response.ok) throw new Error();
         return response.json();
       })
-      .then(setSessions)
+      .then((devices: SessionInfo[]) => setSessions(devices.sort((a, b) => Number(b.current) - Number(a.current))))
       .catch(() => setError("could not load sessions. check your connection and try again."));
   }, []);
 
@@ -58,7 +65,7 @@ export default function SessionsPage() {
 
   return (
     <Page width="narrow" trail={TRAIL}>
-      <PageHeader title="sessions" description="review devices signed in to your account. revoke any you don’t recognize." />
+      <PageHeader title="sessions" description="Revoke access for devices you don’t recognize or no longer use." />
       {error && <p className="ui-field-error" role="alert">{error}</p>}
       {!sessions ? (
         !error && <LoadingState />
@@ -72,11 +79,12 @@ export default function SessionsPage() {
           {sessions.map((session) => (
             <IndexRow
               key={session.id}
+              icon={/iPhone|iPad|iPod|Android/i.test(session.userAgent ?? "") ? <Smartphone size={19} /> : <Monitor size={19} />}
               title={parseUA(session.userAgent)}
               detail={
                 <>
                   {session.ipAddress && `${session.ipAddress} · `}
-                  signed in {new Date(session.createdAt).toLocaleDateString()} · expires {new Date(session.expiresAt).toLocaleDateString()}
+                  Signed in {new Date(session.createdAt).toLocaleDateString()} · Expires {new Date(session.expiresAt).toLocaleDateString()}
                 </>
               }
               meta={session.current ? <Chip>current</Chip> : (
