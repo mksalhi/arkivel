@@ -1,17 +1,14 @@
 import Link, { type LinkProps } from "next/link";
 import clsx from "clsx";
+import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+
 import RelativeTime from "@/components/RelativeTime";
 import { trailParent, type TrailItem } from "@/lib/trail";
-import {
-  forwardRef,
-  type AnchorHTMLAttributes,
-  type ButtonHTMLAttributes,
-  type HTMLAttributes,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type SelectHTMLAttributes,
-  type TableHTMLAttributes,
-} from "react";
+
+export {
+  Button, Dropdown, DropdownItem, DropdownLink, Field, FilterGroup, IconButton, Input, LinkButton,
+  Select, Textarea, ToggleSwitch,
+} from "./controls";
 
 type PageWidth = "default" | "narrow" | "wide" | "full";
 
@@ -182,205 +179,6 @@ export function PageHeader({
   );
 }
 
-type ButtonVariant = "default" | "primary" | "danger";
-type Tone = "default" | "success" | "warning" | "danger" | "info";
-
-function buttonClassName(variant: ButtonVariant = "default", className?: string) {
-  return clsx(
-    "ui-button",
-    variant === "primary" && "ui-button-primary",
-    variant === "danger" && "ui-button-danger",
-    className,
-  );
-}
-
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: ButtonVariant;
-};
-
-export function Button({ className, type = "button", variant = "default", ...props }: ButtonProps) {
-  return <button className={buttonClassName(variant, className)} type={type} {...props} />;
-}
-
-type LinkButtonProps = LinkProps &
-  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> & {
-    variant?: ButtonVariant;
-  };
-
-export function LinkButton({ className, variant = "default", ...props }: LinkButtonProps) {
-  return <Link className={buttonClassName(variant, className)} {...props} />;
-}
-
-type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  label: string;
-};
-
-export function IconButton({
-  children,
-  className,
-  label,
-  title,
-  type = "button",
-  ...props
-}: IconButtonProps) {
-  return (
-    <button
-      aria-label={label}
-      className={clsx("ui-icon-button", className)}
-      title={title ?? label}
-      type={type}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
-
-type FieldProps = HTMLAttributes<HTMLDivElement> & {
-  error?: ReactNode;
-  hint?: ReactNode;
-  htmlFor?: string;
-  label: ReactNode;
-};
-
-export function Field({
-  children,
-  className,
-  error,
-  hint,
-  htmlFor,
-  label,
-  ...props
-}: FieldProps) {
-  return (
-    <div className={clsx("ui-field", className)} {...props}>
-      <label className="ui-label" htmlFor={htmlFor}>
-        {label}
-      </label>
-      {children}
-      {hint && <p className="ui-muted">{hint}</p>}
-      {error && <p className="ui-field-error" id={htmlFor ? `${htmlFor}-error` : undefined}>{error}</p>}
-    </div>
-  );
-}
-
-type InputProps = InputHTMLAttributes<HTMLInputElement>;
-
-export function Input({ className, ...props }: InputProps) {
-  return <input className={clsx("ui-input", className)} {...props} />;
-}
-
-type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
-
-export function Select({ className, ...props }: SelectProps) {
-  return <select className={clsx("ui-select", className)} {...props} />;
-}
-
-type InlineCodeProps = HTMLAttributes<HTMLElement>;
-
-export function InlineCode({ className, ...props }: InlineCodeProps) {
-  return <code className={clsx("ui-inline-code", className)} {...props} />;
-}
-
-type CodeBlockProps = HTMLAttributes<HTMLPreElement>;
-
-export function CodeBlock({ className, ...props }: CodeBlockProps) {
-  return <pre className={clsx("ui-code-block", className)} {...props} />;
-}
-
-type ScreenReaderOnlyProps = HTMLAttributes<HTMLSpanElement>;
-
-export function ScreenReaderOnly({ className, ...props }: ScreenReaderOnlyProps) {
-  return <span className={clsx("ui-sr-only", className)} {...props} />;
-}
-
-type NoticeProps = HTMLAttributes<HTMLDivElement>;
-
-export function Notice({ className, ...props }: NoticeProps) {
-  return <div className={clsx("wiki-notice", className)} {...props} />;
-}
-
-type ToggleSwitchProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  checked: boolean;
-};
-
-export function ToggleSwitch({
-  checked,
-  className,
-  type = "button",
-  ...props
-}: ToggleSwitchProps) {
-  return (
-    <button
-      aria-pressed={checked}
-      className={clsx("ui-toggle-switch", checked && "ui-toggle-switch-checked", className)}
-      type={type}
-      {...props}
-    >
-      <span className="ui-toggle-switch-thumb" />
-    </button>
-  );
-}
-
-type TabsProps = HTMLAttributes<HTMLElement> & {
-  label?: string;
-};
-
-export function Tabs({ children, className, label = "Sections", ...props }: TabsProps) {
-  return (
-    <nav className={clsx("article-tabbar", className)} aria-label={label} role="tablist" {...props}>
-      {children}
-    </nav>
-  );
-}
-
-type TabButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  active?: boolean;
-};
-
-export const TabButton = forwardRef<HTMLButtonElement, TabButtonProps>(function TabButton(
-  { active = false, className, type = "button", ...props },
-  ref,
-) {
-  return (
-    <button
-      aria-selected={active}
-      className={clsx("article-tab", active && "article-tab-active", className)}
-      ref={ref}
-      role="tab"
-      type={type}
-      {...props}
-    />
-  );
-});
-
-type ChipProps = HTMLAttributes<HTMLSpanElement> & {
-  tone?: Tone;
-};
-
-export function Chip({ className, tone = "default", ...props }: ChipProps) {
-  return <span className={clsx("ui-chip", tone !== "default" && `ui-chip-${tone}`, className)} {...props} />;
-}
-
-type DropdownProps = HTMLAttributes<HTMLDivElement>;
-
-export function Dropdown({ className, ...props }: DropdownProps) {
-  return <div className={clsx("ui-dropdown", className)} {...props} />;
-}
-
-type DropdownItemProps = ButtonHTMLAttributes<HTMLButtonElement>;
-
-export function DropdownItem({ className, type = "button", ...props }: DropdownItemProps) {
-  return <button className={clsx("ui-dropdown-item", className)} type={type} {...props} />;
-}
-
-type DropdownLinkProps = LinkProps &
-  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps>;
-
-export function DropdownLink({ className, ...props }: DropdownLinkProps) {
-  return <Link className={clsx("ui-dropdown-item", className)} {...props} />;
-}
-
 type SectionPanelProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   actions?: ReactNode;
   bodyClassName?: string;
@@ -425,6 +223,32 @@ export function SectionPanel({
       <div className={clsx("wiki-portal-body", bodyClassName)}>{children}</div>
     </section>
   );
+}
+
+type InlineCodeProps = HTMLAttributes<HTMLElement>;
+
+export function InlineCode({ className, ...props }: InlineCodeProps) {
+  return <code className={clsx("ui-inline-code", className)} {...props} />;
+}
+
+type CodeBlockProps = HTMLAttributes<HTMLPreElement>;
+
+export function CodeBlock({ className, ...props }: CodeBlockProps) {
+  return <pre className={clsx("ui-code-block", className)} {...props} />;
+}
+
+type NoticeProps = HTMLAttributes<HTMLDivElement>;
+
+export function Notice({ className, ...props }: NoticeProps) {
+  return <div className={clsx("wiki-notice", className)} {...props} />;
+}
+
+type ChipProps = HTMLAttributes<HTMLSpanElement> & {
+  tone?: "default" | "success" | "warning" | "danger" | "info";
+};
+
+export function Chip({ className, tone = "default", ...props }: ChipProps) {
+  return <span className={clsx("ui-chip", tone !== "default" && `ui-chip-${tone}`, className)} {...props} />;
 }
 
 type DataTableProps = TableHTMLAttributes<HTMLTableElement>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Button, Card, CardGrid, EmptyState, LoadingState, Page, PageHeader, TabButton, Tabs } from "@/components/ui";
+import { Button, Card, CardGrid, EmptyState, FilterGroup, LoadingState, Page, PageHeader } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 type Asset = {
@@ -78,17 +78,7 @@ export default function AssetLibrary() {
         }
       />
 
-      <Tabs label="asset filters" className="mb-4">
-        {filterOptions.map((opt) => (
-          <TabButton
-            key={opt.value}
-            active={filter === opt.value}
-            onClick={() => setFilter(opt.value)}
-          >
-            {opt.label}
-          </TabButton>
-        ))}
-      </Tabs>
+      <FilterGroup label="asset filters" options={filterOptions} value={filter} onChange={setFilter} />
 
       {loading && <LoadingState label="loading…" />}
 

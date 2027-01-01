@@ -158,9 +158,10 @@ function FormEditor({
           <Field htmlFor="article-category" label="space">
             <CategorySelect id="article-category" value={categoryId} onChange={onCategoryChange} categories={categories} />
           </Field>
-          <Field label="tags">
+          <fieldset className="ui-field min-w-0">
+            <legend className="ui-label">tags</legend>
             <TagPicker selectedTagIds={tagIds} onChange={onTagChange} />
-          </Field>
+          </fieldset>
         </div>
 
         <div>
