@@ -1,0 +1,21 @@
+html[data-skin="folio"]:not([data-site-mode="media"]) {
+  .transfer-form {
+    .ui-button { justify-self: start; }
+    @media (max-width: 639px) {
+      .ui-button { justify-self: stretch; }
+    }
+  }
+  .import-files {
+    padding: 2rem 1.25rem;
+    border: 1px dashed var(--color-muted);
+    border-radius: var(--radius-surface);
+    background: var(--color-surface-hover);
+    color: var(--color-heading);
+    overflow-wrap: anywhere;
+    svg { color: var(--color-accent); }
+    &:focus-within { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { background: var(--color-accent-soft); border-color: var(--color-accent); }
+    }
+  }
+}

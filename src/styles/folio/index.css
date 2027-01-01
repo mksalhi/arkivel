@@ -2,6 +2,7 @@
 @import "./library.css";
 @import "./document.css";
 @import "./account.css";
+@import "./tools.css";
 
 html[data-skin="folio"]:not([data-site-mode="media"]) {
   color-scheme: light;
