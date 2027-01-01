@@ -17,7 +17,6 @@ const api: ModuleDefinition = {
       "api tokens — personal access tokens (`Authorization: Bearer ark_…`) let scripts and other apps use every `/api` route with your role; create and revoke them under [api tokens](/settings/tokens). `ARKIVEL_API_CORS_ORIGINS` opens the api to browser apps on other origins.",
     ],
   },
-  defaultEnabled: true,
 };
 
 export default api;

@@ -13,7 +13,6 @@ const graph: ModuleDefinition = {
       "graph — follow wiki-link relationships in each page's context rail or across the full [article graph](/graph).",
     ],
   },
-  defaultEnabled: true,
 };
 
 export default graph;

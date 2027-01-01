@@ -15,6 +15,8 @@ vi.mock("@/components/AdminContext", () => ({
   useLoggedIn: () => true,
 }));
 
+import { EnabledModulesProvider } from "@/modules/client";
+import { WIKI_MODULES } from "@/presets";
 import CommandPalette, { openCommandPalette } from "@/components/layout/CommandPalette";
 
 declare global {
@@ -88,7 +90,7 @@ describe("CommandPalette", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     act(() => {
-      root.render(<CommandPalette />);
+      root.render(<EnabledModulesProvider modules={WIKI_MODULES}><CommandPalette /></EnabledModulesProvider>);
     });
   });
 

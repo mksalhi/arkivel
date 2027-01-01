@@ -1,41 +1,31 @@
+import type { Prisma } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { NextResponse } from "next/server";
 import { cache } from "react";
+import prisma from "@/lib/prisma";
 import { preset } from "@/presets";
-import { moduleById, moduleForPath, resolveEnabledModules } from "./registry";
+import { moduleById, resolveModules } from "./registry";
 import type { ModuleDefinition, ModuleId } from "./types";
 
-export { moduleForPath };
-
-/** SystemSetting row holding the admin override: `config: { enabled: ModuleId[] }`. */
 export const MODULES_SETTING_KEY = "modules";
+const where = { id: MODULES_SETTING_KEY };
 
-/**
- * The stored admin override, or null when the deployment runs on its
- * environment default.
- */
-export const getModuleOverride = cache(async (): Promise<unknown> => {
-  const { default: prisma } = await import("@/lib/prisma");
-  const record = await prisma.systemSetting
-    .findUnique({ where: { id: MODULES_SETTING_KEY }, select: { config: true } })
-    .catch(() => null);
-  return record?.config ?? null;
-});
+export async function readModuleState(db: Prisma.TransactionClient = prisma) {
+  const setting = await db.systemSetting.findUnique({ where, select: { config: true } });
+  return resolveModules(preset, process.env.ARKIVEL_MODULES, setting?.config);
+}
 
-/**
- * The enabled module ids for this request: `ARKIVEL_MODULES` (or each
- * module's default), overridden by the `modules` SystemSetting when present.
- * Cached per request; the root layout hands the list to clients.
- */
-export const getEnabledModules = cache(async (): Promise<ModuleId[]> => {
-  const enabled = resolveEnabledModules(process.env.ARKIVEL_MODULES, await getModuleOverride());
-  // The media shell is nothing without its two modules, whatever the env says.
-  if (preset.shell === "media") {
-    for (const id of ["collections", "media"] as const) if (!enabled.includes(id)) enabled.push(id);
+export async function saveModuleOverride(enabled: ModuleId[] | null, db: Prisma.TransactionClient = prisma) {
+  if (enabled === null) {
+    await db.systemSetting.deleteMany({ where });
+  } else {
+    const data = { enabled: true, config: { enabled } };
+    await db.systemSetting.upsert({ where, create: { ...where, ...data }, update: data });
   }
-  if (preset.shell === "docs" && !enabled.includes("collections")) enabled.push("collections");
-  return enabled;
-});
+  return resolveModules(preset, process.env.ARKIVEL_MODULES, enabled === null ? null : { enabled });
+}
+
+export const getEnabledModules = cache(async () => (await readModuleState()).enabled);
 
 export async function isModuleEnabled(id: ModuleId): Promise<boolean> {
   return (await getEnabledModules()).includes(id);

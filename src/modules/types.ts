@@ -42,6 +42,4 @@ export type ModuleDefinition = {
    * `title — body` (see `DocsText`).
    */
   docs: { help?: string; features: string[] };
-  /** default enablement when ARKIVEL_MODULES is unset */
-  defaultEnabled: boolean;
 };

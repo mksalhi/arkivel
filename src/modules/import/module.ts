@@ -13,7 +13,6 @@ const importModule: ModuleDefinition = {
       "notion and obsidian — continue through the dedicated [notion](/import/notion) or [obsidian](/import/obsidian) importer.",
     ],
   },
-  defaultEnabled: true,
 };
 
 export default importModule;

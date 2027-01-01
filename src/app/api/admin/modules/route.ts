@@ -1,27 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isAdmin } from "@/lib/auth";
-import { MODULES_SETTING_KEY, getModuleOverride } from "@/modules/enabled";
-import { MODULES, normalizeModuleIds, parseModuleIds, parseModuleOverride, resolveEnabledModules } from "@/modules/registry";
+import { MODULES_SETTING_KEY, readModuleState } from "@/modules/enabled";
+import { MODULES, normalizeModuleIds } from "@/modules/registry";
 
 export const dynamic = "force-dynamic";
 
 async function state() {
   const env = process.env.ARKIVEL_MODULES?.trim() || null;
-  const override = parseModuleOverride(await getModuleOverride());
-  return {
-    env,
-    envDefault: parseModuleIds(env ?? undefined),
-    override,
-    enabled: resolveEnabledModules(env ?? undefined, override ? { enabled: override } : null),
-    modules: MODULES.map(({ id, name, description, routes, defaultEnabled }) => ({
-      id,
-      name,
-      description,
-      routes,
-      defaultEnabled,
-    })),
-  };
+  const { defaults, override, enabled } = await readModuleState();
+  return { env, envDefault: defaults, override, enabled, modules: MODULES };
 }
 
 /** GET /api/admin/modules — the registry with the environment default, override, and resolved set */

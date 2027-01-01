@@ -18,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { EnabledModulesProvider } from "@/modules/client";
 import ArticleRightSidebar from "@/components/ArticleRightSidebar";
 import WikiHome from "@/components/WikiHome";
 import Sidebar from "@/components/layout/Sidebar";
@@ -80,10 +81,12 @@ describe("focused wiki shell", () => {
 
   it("keeps the article context rail to graph and outline", () => {
     const html = renderToStaticMarkup(
-      <ArticleRightSidebar
-        slug="architecture-decisions"
-        backlinks={[{ id: "source", title: "engineering handbook", slug: "engineering-handbook" }]}
-      />,
+      <EnabledModulesProvider modules={["graph"]}>
+        <ArticleRightSidebar
+          slug="architecture-decisions"
+          backlinks={[{ id: "source", title: "engineering handbook", slug: "engineering-handbook" }]}
+        />
+      </EnabledModulesProvider>,
     );
 
     expect(html).toContain('aria-label="Page context"');

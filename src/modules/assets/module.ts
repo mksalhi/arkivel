@@ -12,7 +12,6 @@ const assets: ModuleDefinition = {
       "assets — upload and browse images, pdfs, audio, video, and other files in the [asset library](/assets).",
     ],
   },
-  defaultEnabled: true,
 };
 
 export default assets;

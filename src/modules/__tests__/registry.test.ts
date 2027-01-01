@@ -1,37 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { CORE_COMMANDS, CORE_NAV } from "../core";
 import { composeCommands, composeNav } from "../navigation";
-import {
-  DEFAULT_ENABLED_MODULES,
-  MODULES,
-  moduleForPath,
-  parseModuleIds,
-  resolveEnabledModules,
-} from "../registry";
+import { MODULES, MODULE_IDS, moduleForPath, resolveModules } from "../registry";
+import { resolvePreset, WIKI_MODULES } from "@/presets";
 
 describe("module registry", () => {
-  it("registers every built module with a default of enabled", () => {
-    expect(MODULES.map((module) => module.id)).toEqual(["collections", "graph", "assets", "import", "export", "api", "feeds", "share", "media"]);
-    expect(DEFAULT_ENABLED_MODULES).toEqual(["collections", "graph", "assets", "import", "export", "api", "feeds", "share"]);
+  const wiki = resolvePreset(undefined);
+
+  it("uses preset defaults, then environment, then an explicit override including an empty selection", () => {
+    expect(resolveModules(wiki, " ", null).enabled).toEqual(WIKI_MODULES);
+    expect(resolveModules(wiki, "API, graph,unknown", null).enabled).toEqual(["graph", "api"]);
+    expect(resolveModules(wiki, "graph", { enabled: ["feeds", "bogus"] }).enabled).toEqual(["feeds"]);
+    expect(resolveModules(wiki, "graph", { enabled: [] }).enabled).toEqual([]);
+    expect(resolveModules(wiki, "graph", { enabled: "api" }).enabled).toEqual(["graph"]);
   });
 
-  it("resolves from the environment when there is no override", () => {
-    expect(resolveEnabledModules(undefined, null)).toEqual(DEFAULT_ENABLED_MODULES);
-    expect(resolveEnabledModules("", null)).toEqual(DEFAULT_ENABLED_MODULES);
-    expect(resolveEnabledModules("graph, api", null)).toEqual(["graph", "api"]);
-    expect(parseModuleIds("API,Graph")).toEqual(["graph", "api"]);
-  });
-
-  it("lets a stored override replace the environment list", () => {
-    expect(resolveEnabledModules("graph,api", { enabled: ["feeds", "graph"] })).toEqual(["graph", "feeds"]);
-    expect(resolveEnabledModules("graph,api", { enabled: [] })).toEqual([]);
-  });
-
-  it("ignores unknown ids and non-list overrides", () => {
-    expect(resolveEnabledModules("graph,marketplace,collections", null)).toEqual(["collections", "graph"]);
-    expect(resolveEnabledModules("graph", { enabled: ["assets", "plugins", 42, null] })).toEqual(["assets"]);
-    expect(resolveEnabledModules("graph", { enabled: "assets" })).toEqual(["graph"]);
-    expect(resolveEnabledModules("graph", "not a config")).toEqual(["graph"]);
+  it("keeps required modules separate from every possible saved selection", () => {
+    expect(MODULES).toHaveLength(9);
+    for (const [id, required] of [["wiki", []], ["docs", ["collections"]], ["media", ["collections", "media"]]] as const) {
+      const preset = resolvePreset(id);
+      for (let mask = 0; mask < 2 ** MODULE_IDS.length; mask++) {
+        const requested = MODULE_IDS.filter((_, i) => mask & (1 << i));
+        const state = resolveModules(preset, "api", { enabled: requested });
+        expect(state.requested).toEqual(requested);
+        expect(state.required).toEqual(required);
+        expect(new Set(state.enabled)).toEqual(new Set([...requested, ...required]));
+      }
+    }
   });
 
   it("maps a path to the module that owns it", () => {
@@ -59,7 +54,7 @@ describe("module registry", () => {
     const everyone = { admin: false, loggedIn: false };
     const admin = { admin: true, loggedIn: true };
 
-    expect(composeNav("library", DEFAULT_ENABLED_MODULES, everyone).map((entry) => entry.label)).toEqual([
+    expect(composeNav("library", WIKI_MODULES, everyone).map((entry) => entry.label)).toEqual([
       "all pages",
       "tags",
       "collections",
@@ -72,7 +67,7 @@ describe("module registry", () => {
   });
 
   it("composes palette commands with core entries first and module commands after", () => {
-    const labels = composeCommands(DEFAULT_ENABLED_MODULES, { admin: true, loggedIn: true }).map(
+    const labels = composeCommands(WIKI_MODULES, { admin: true, loggedIn: true }).map(
       (command) => command.label,
     );
     expect(labels.slice(0, CORE_COMMANDS.length)).toEqual(CORE_COMMANDS.map((command) => command.label));
