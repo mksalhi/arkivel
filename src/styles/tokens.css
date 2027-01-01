@@ -238,8 +238,6 @@ html[data-skin="wiki"][data-theme="dark"] {
   --shadow-overlay: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
-/* ── Media site mode: the library's own dark, coral look. It is a shell, not a
-   per-user skin, so it sets the shared ramp directly. ── */
 html[data-site-mode="media"] {
   color-scheme: dark;
   --color-background: #111113;

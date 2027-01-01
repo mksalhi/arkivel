@@ -1,3 +1,4 @@
+import { preset } from "@/presets";
 import type { MetadataRoute } from "next";
 import { config } from "@/lib/config";
 
@@ -10,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: config.siteMode === "media" ? "#111113" : "#f8f9fa",
-    theme_color: config.siteMode === "media" ? "#ed7964" : "#3366cc",
+    background_color: preset.shell === "media" ? "#111113" : "#f8f9fa",
+    theme_color: preset.shell === "media" ? "#ed7964" : "#3366cc",
     orientation: "any",
     icons: [
       {

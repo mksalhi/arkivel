@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { NextResponse } from "next/server";
 import { cache } from "react";
-import { config } from "@/lib/config";
+import { preset } from "@/presets";
 import { moduleById, moduleForPath, resolveEnabledModules } from "./registry";
 import type { ModuleDefinition, ModuleId } from "./types";
 
@@ -30,10 +30,10 @@ export const getModuleOverride = cache(async (): Promise<unknown> => {
 export const getEnabledModules = cache(async (): Promise<ModuleId[]> => {
   const enabled = resolveEnabledModules(process.env.ARKIVEL_MODULES, await getModuleOverride());
   // The media shell is nothing without its two modules, whatever the env says.
-  if (config.siteMode === "media") {
+  if (preset.shell === "media") {
     for (const id of ["collections", "media"] as const) if (!enabled.includes(id)) enabled.push(id);
   }
-  if (config.siteMode === "docs" && !enabled.includes("collections")) enabled.push("collections");
+  if (preset.shell === "docs" && !enabled.includes("collections")) enabled.push("collections");
   return enabled;
 });
 

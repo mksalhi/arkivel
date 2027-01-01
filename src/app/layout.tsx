@@ -1,3 +1,4 @@
+import { preset } from "@/presets";
 import { isPrivateInstance } from "@/lib/instance-access";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -15,6 +16,7 @@ import { EnabledModulesProvider } from "@/modules/client";
 import { getEnabledModules } from "@/modules/enabled";
 import { unstable_cache } from "next/cache";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { cache } from "react";
 import MediaShell from "@/components/media/MediaShell";
 
@@ -68,7 +70,7 @@ const resolveRequestSkin = cache(async (): Promise<WikiSkin> => {
 export async function generateViewport(): Promise<Viewport> {
   const base: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
   // The media library is dark; the wiki follows the selected color scheme.
-  if (config.siteMode === "media") {
+  if (preset.shell === "media") {
     return { ...base, themeColor: "#111113" };
   }
   const colors = SKIN_THEME_COLORS[await resolveRequestSkin().catch(() => config.wikiSkin)];
@@ -135,6 +137,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
   const { isAdmin, requireRole } = await import("@/lib/auth");
 
   // Public login/registration pages must not serialize any instance navigation.
@@ -151,7 +154,7 @@ export default async function RootLayout({
     </html>;
   }
 
-  if (config.siteMode === "media") {
+  if (preset.shell === "media") {
     // The library shell: media navigation and pages over the same
     // backend, providers, and account pages. Always dark; no skin switch.
     const [mediaAdmin, mediaSession, mediaModules] = await Promise.all([
@@ -208,7 +211,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      data-site-mode={config.siteMode}
+      data-site-mode={preset.shell}
       data-skin={skin}
       suppressHydrationWarning
     >
@@ -231,7 +234,7 @@ export default async function RootLayout({
         <ToastProvider>
           <LayoutShell>
             <Sidebar
-              documentation={config.siteMode === "docs" ? await import("@/documentation/queries").then(m => m.getDocumentationIndex()) : undefined}
+              documentation={preset.shell === "docs" ? await import("@/documentation/queries").then(m => m.getDocumentationIndex()) : undefined}
               articleCount={articleCount}
               brandName={config.name}
               categories={categories}

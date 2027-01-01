@@ -1,3 +1,4 @@
+import { preset } from "@/presets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -189,7 +190,7 @@ export default async function ArticlePage({ params }: Props) {
             )}
           </ArticlePasswordWrapper>
 
-          {config.siteMode === "docs" && <DocumentationPager slug={slug} />}
+          {preset.shell === "docs" && <DocumentationPager slug={slug} />}
           <PageFooter trail={trail} updatedAt={article.updatedAt} />
         </article>
 
