@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, DataTable, EmptyState, Field, Input } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { Button, EmptyState, Field, IndexList, IndexRow, Input, PageHeader } from "@/components/ui";
+import { NavIcon, PlusIcon } from "@/components/icons";
+import { formatDate, plural } from "@/lib/utils";
 import type { CollectionDTO, CollectionSummary } from "@/modules/collections/model";
 import { COLLECTION_TEMPLATES, type TemplateId } from "@/modules/collections/templates";
 import { api } from "./api";
@@ -46,14 +47,15 @@ export function CollectionsIndex({ collections, categories, canEdit }: Props) {
 
   return (
     <>
-      {canEdit && (
-        <div className="collections-index-actions">
-          <Button aria-pressed={open} onClick={() => setOpen((value) => !value)}>
-            new collection
+      <PageHeader
+        title="collections"
+        description="organize tasks, reading lists and other records in saved views."
+        actions={canEdit && (
+          <Button variant={open ? "default" : "primary"} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+            <PlusIcon />new collection
           </Button>
-        </div>
-      )}
-
+        )}
+      />
       {open && canEdit && (
         <section className="collections-panel" aria-label="new collection">
           <form
@@ -64,7 +66,17 @@ export function CollectionsIndex({ collections, categories, canEdit }: Props) {
             }}
           >
             <Field label="name" htmlFor="collection-name" error={error?.fields.name}>
-              <Input id="collection-name" value={name} autoFocus onChange={(event) => setName(event.target.value)} placeholder="tasks" />
+              <Input
+                id="collection-name"
+                value={name}
+                autoFocus
+                required
+                pattern=".*\S.*"
+                onChange={(event) => setName(event.target.value)}
+                placeholder="tasks"
+                aria-invalid={Boolean(error?.fields.name)}
+                aria-describedby={error?.fields.name ? "collection-name-error" : undefined}
+              />
             </Field>
             <Field label="space" htmlFor="collection-space" error={error?.fields.categoryId}>
               <ChoicePicker id="collection-space" label="space" selected={[categoryId]} clearable={false} disabled={saving}
@@ -77,11 +89,11 @@ export function CollectionsIndex({ collections, categories, canEdit }: Props) {
                 onPick={(option) => { if (option) setTemplate(option.id as TemplateId); }} />
             </Field>
             <div className="collections-index-form-actions">
-              <Button type="submit" variant="primary" disabled={saving || !name.trim()}>
+              <Button type="submit" variant="primary" disabled={saving}>
                 {saving ? "creating…" : "create"}
               </Button>
               <Button onClick={() => setOpen(false)}>cancel</Button>
-              {error && !error.fields.name && !error.fields.categoryId && <span className="ui-field-error">{error.message}</span>}
+              {error && !error.fields.name && !error.fields.categoryId && <span className="ui-field-error" role="alert">{error.message}</span>}
             </div>
           </form>
         </section>
@@ -90,45 +102,29 @@ export function CollectionsIndex({ collections, categories, canEdit }: Props) {
       {collections.length === 0 ? (
         <EmptyState
           title="no collections yet"
-          description={canEdit ? "start one from a template: tasks, a reading list, or a simple table." : "nothing here yet."}
+          description={canEdit ? "choose a template or start with a blank table." : "nothing here yet."}
         />
       ) : (
-        <DataTable>
-          <colgroup>
-            <col />
-            <col style={{ width: "22%" }} />
-            <col style={{ width: "6rem" }} />
-            <col style={{ width: "11rem" }} />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">name</th>
-              <th scope="col">space</th>
-              <th scope="col">items</th>
-              <th scope="col">updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {collections.map((collection) => (
-              <tr key={collection.id}>
-                <td>
-                  <Link href={`/collections/${encodeURIComponent(collection.slug)}`} className="font-medium">
-                    {collection.name}
-                  </Link>
-                </td>
-                <td className="text-muted">
-                  {collection.category ? (
+        <IndexList>
+          {collections.map((collection) => (
+            <IndexRow
+              key={collection.id}
+              href={`/collections/${encodeURIComponent(collection.slug)}`}
+              icon={<NavIcon name="table" />}
+              title={collection.name}
+              detail={collection.description}
+              meta={
+                <>
+                  {collection.category && (
                     <Link href={`/categories/${encodeURIComponent(collection.category.slug)}`}>{collection.category.name}</Link>
-                  ) : (
-                    "—"
                   )}
-                </td>
-                <td className="text-muted">{collection.itemCount}</td>
-                <td className="text-muted">{formatDate(collection.updatedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </DataTable>
+                  <span>{plural(collection.itemCount, "item", "items")}</span>
+                  <time dateTime={collection.updatedAt}>updated {formatDate(collection.updatedAt)}</time>
+                </>
+              }
+            />
+          ))}
+        </IndexList>
       )}
     </>
   );

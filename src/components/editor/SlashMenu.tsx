@@ -123,7 +123,9 @@ export default function SlashMenu({ uploads, editor, containerRef, keyHandlerRef
     }
     const coords = editor.view.coordsAtPos(state.anchor);
     const rect = containerRef.current.getBoundingClientRect();
-    const above = coords.bottom + MENU_HEIGHT_GUESS > window.innerHeight && coords.top - rect.top > MENU_HEIGHT_GUESS;
+    const topEdge = containerRef.current.dataset.variant === "document" ? 0 : Math.max(0, rect.top);
+    const spaceBelow = window.innerHeight - coords.bottom;
+    const above = spaceBelow < MENU_HEIGHT_GUESS && coords.top - topEdge > spaceBelow;
     const menuWidth = menuRef.current?.offsetWidth ?? 280;
     const left = Math.max(0, Math.min(coords.left - rect.left, rect.width - menuWidth));
     setPosition({

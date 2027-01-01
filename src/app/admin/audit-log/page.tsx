@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Button, DataTable, EmptyState, Input, LinkButton, Page, PageHeader, Select } from "@/components/ui";
+import { Button, CodeBlock, DataTable, EmptyState, Input, LinkButton, LoadingState, Page, PageHeader, Select } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 const TRAIL = [TRAIL_ROOTS.admin, { label: "audit log" }];
@@ -112,11 +112,10 @@ export default function AuditLogPage() {
   };
 
   return (
-    <Page trail={TRAIL}>
+    <Page trail={TRAIL} width="wide">
       <PageHeader title="audit log" description={`${total} entries total`} />
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 mb-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+      <div role="group" aria-label="filter log" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select
           aria-label="filter by action"
           value={actionFilter}
@@ -165,36 +164,30 @@ export default function AuditLogPage() {
           value={dateFromFilter}
           onChange={(e) => resetPage(setDateFromFilter)(e.target.value)}
         />
-        <div className="flex gap-2">
-          <Input
-            aria-label="to date"
-            type="date"
-            value={dateToFilter}
-            onChange={(e) => resetPage(setDateToFilter)(e.target.value)}
-            className="min-w-0 flex-1"
-          />
-          <LinkButton href={exportHref} prefetch={false} className="whitespace-nowrap">
-            export
-          </LinkButton>
-        </div>
+        <Input
+          aria-label="to date"
+          type="date"
+          value={dateToFilter}
+          onChange={(e) => resetPage(setDateToFilter)(e.target.value)}
+        />
+        <LinkButton href={exportHref} prefetch={false}>export</LinkButton>
       </div>
 
-      {/* Table */}
       {loading ? (
-        <p className="text-[13px] text-muted italic">loading…</p>
+        <LoadingState />
       ) : logs.length === 0 ? (
         <EmptyState
           title="no entries found"
           description={hasFilters ? "no entries match these filters." : "actions taken by administrators will appear here."}
         />
       ) : (
-        <DataTable>
+        <DataTable aria-label="audit log" className="min-w-[54rem]">
           <thead>
             <tr>
-              <th>time</th>
+              <th className="w-40">time</th>
               <th>user</th>
               <th>action</th>
-              <th>severity</th>
+              <th className="w-32">severity</th>
               <th>target</th>
               <th>details</th>
             </tr>
@@ -217,14 +210,14 @@ export default function AuditLogPage() {
                   {entry.success ? entry.severity : `${entry.severity} / failed`}
                 </td>
                 <td className="text-foreground">
-                  <span className="text-muted text-[11px] mr-1">{entry.entityType}</span>
+                  <span className="text-muted text-xs me-1">{entry.entityType}</span>
                   {entry.entityLabel ?? entry.entityId ?? "—"}
                 </td>
-                <td className="text-muted text-[11px]">
+                <td className="ui-muted">
                   {entry.metadata && Object.keys(entry.metadata).length > 0 ? (
                     <details>
                       <summary className="cursor-pointer">view</summary>
-                      <pre className="ui-code-block">{JSON.stringify(entry.metadata, null, 2)}</pre>
+                      <CodeBlock>{JSON.stringify(entry.metadata, null, 2)}</CodeBlock>
                     </details>
                   ) : (
                     "—"
@@ -236,7 +229,6 @@ export default function AuditLogPage() {
         </DataTable>
       )}
 
-      {/* Pagination */}
       {pages > 1 && (
         <div className="flex items-center gap-2 mt-4">
           <Button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>

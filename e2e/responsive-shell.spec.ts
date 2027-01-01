@@ -33,3 +33,43 @@ test("core routes stay inside the phone and desktop viewport", async ({ page }) 
     });
   }
 });
+
+test("mobile navigation and the palette restore focus one layer at a time", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/articles/architecture-decisions");
+
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  const drawer = page.getByRole("dialog", { name: "Wiki navigation" });
+  const search = drawer.getByRole("button", { name: "Search Arkivel" });
+  await menu.click();
+  await search.click();
+  await expect(page.getByRole("combobox", { name: /search pages/i })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+
+  const context = page.getByRole("button", { name: "Open page context" });
+  await context.click();
+  await page.getByRole("tab", { name: "outline" }).click();
+  await expect(page.getByRole("navigation", { name: "Page outline" }).getByRole("link", { name: "decisions" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(context).toBeFocused();
+});
+
+test("Folio keeps the sidebar preference while navigating from the keyboard", async ({ page, isMobile }) => {
+  test.skip(isMobile || (process.env.NEXT_PUBLIC_ARKIVEL_SKIN ?? "folio") !== "folio");
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "collapse sidebar" })).toBeVisible();
+  await page.keyboard.press("Control+b");
+  const expand = page.getByRole("button", { name: "expand sidebar" });
+  await expect(expand).toBeVisible();
+  await page.reload();
+  await expect(expand).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("option", { name: "all pages", selected: true, exact: true })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/articles$/);
+  await expect(expand).toBeVisible();
+});

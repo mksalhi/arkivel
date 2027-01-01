@@ -15,5 +15,8 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  return NextResponse.json(sessions);
+  return NextResponse.json(sessions.map((session) => ({
+    ...session,
+    current: session.id === user.sessionId,
+  })));
 }

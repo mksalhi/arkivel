@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { EmptyState, LoadingState, Page, PageHeader, StatCard, StatGrid, TabButton, Tabs } from "@/components/ui";
+import { EmptyState, FilterGroup, LoadingState, Page, PageHeader, StatCard, StatGrid } from "@/components/ui";
 import { TRAIL_ROOTS, type TrailItem } from "@/lib/trail";
 
 const trail: TrailItem[] = [TRAIL_ROOTS.reference, { label: "health" }];
@@ -154,17 +154,7 @@ export default function WikiHealthPage() {
       </StatGrid>
 
       {/* Filter */}
-      <Tabs label="health issue filters" className="mb-4">
-        {FILTERS.map((f) => (
-          <TabButton
-            key={f.value}
-            active={filter === f.value}
-            onClick={() => setFilter(f.value)}
-          >
-            {f.label}
-          </TabButton>
-        ))}
-      </Tabs>
+      <FilterGroup label="health issue filters" options={FILTERS} value={filter} onChange={setFilter} />
 
       {/* Article list */}
       {filtered.length === 0 ? (

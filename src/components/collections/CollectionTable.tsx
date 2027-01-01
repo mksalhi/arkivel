@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { Button, DataTable, EmptyState, Input } from "@/components/ui";
+import { Button, DataTable, EmptyState, Field, IconButton, Input } from "@/components/ui";
 import { NavIcon, PagesIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import type { IconName } from "@/modules/types";
 import type { CollectionDTO, ItemDTO, ItemPage, PersonOption, ViewDTO } from "@/modules/collections/model";
@@ -337,14 +337,13 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
             </Link>
           ))}
           {canEdit && (
-            <Button
-              className="collections-add-view"
-              aria-label="add view"
+            <IconButton
+              label="add view"
               aria-expanded={panel === "new-view"}
               onClick={() => setPanel(panel === "new-view" ? null : "new-view")}
             >
               <PlusIcon />
-            </Button>
+            </IconButton>
           )}
         </nav>
         <div className="collections-toolbar-actions">
@@ -370,7 +369,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
       <div className="collections-view-context">
         <label className="collections-search">
           <SearchIcon />
-          <input
+          <Input
             type="search"
             aria-label={`search ${collection.name}`}
             placeholder="search items…"
@@ -378,7 +377,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <span className="collections-count">
+        <span className="collections-count" role="status">
           {hasMore ? `${items.length} of ${total} loaded` : `${result.items.length} of ${total} items`}
         </span>
       </div>
@@ -441,10 +440,9 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
         >
           <div className="collections-create-title">
             <PagesIcon />
-            <input
+            <Input
               ref={newTitleRef}
               autoFocus
-              className="ui-input"
               aria-label="new item title"
               placeholder="untitled"
               value={newTitle}
@@ -456,8 +454,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
             {cardProperties
               .filter((property) => !["created_time", "updated_time"].includes(property.type))
               .map((property) => (
-                <div key={property.id} className="collections-create-field">
-                  <label htmlFor={`new-property-${property.id}`}>{property.name}</label>
+                <Field key={property.id} label={property.name} htmlFor={`new-property-${property.id}`}>
                   <PropertyEditor
                     id={`new-property-${property.id}`}
                     property={property}
@@ -466,7 +463,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
                     context={context}
                     disabled={creating}
                   />
-                </div>
+                </Field>
               ))}
           </div>
           <div className="collections-panel-footer">
@@ -486,12 +483,12 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
       )}
       {hasMore && !loadError && (
         <p className="collections-status" role="status">
-          Loading the rest of this collection…
+          loading the rest of this collection…
         </p>
       )}
       {view.kind === "board" ? (
         boardProperty ? (
-          <div className="collections-board" aria-label={`board by ${boardProperty.name}`}>
+          <div className="collections-board" role="region" tabIndex={0} aria-label={`board by ${boardProperty.name}`}>
             {[
               ...boardProperty.options.map((option) => ({ key: option.id as string | null, label: option.label, tone: option.tone })),
               { key: null, label: `no ${boardProperty.name}`, tone: "default" },
@@ -616,7 +613,7 @@ export function CollectionTable({ collection, view: initialView, page, users, ca
           </DataTable>
         </div>
       )}
-      {canEdit && view.kind !== "board" && (
+      {canEdit && view.kind !== "board" && (view.kind === "calendar" || result.items.length > 0) && (
         <Button className="collections-add-item" onClick={() => openNew()}>
           <PlusIcon />
           new item

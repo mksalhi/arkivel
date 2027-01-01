@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Section } from "@/components/ui";
 import type { CollectionSummary } from "@/modules/collections/model";
 import {
   PROPERTY_TONES,
@@ -107,16 +107,19 @@ export function PropertiesPanel({ collectionId, schema, onSaved, onClose }: Prop
   };
 
   return (
-    <section className="collections-panel" aria-label="properties">
-      <div className="collections-panel-header">
-        <h2 className="ui-section-title">properties</h2>
-        <div className="ui-section-actions">
+    <Section
+      className="collections-panel"
+      title="properties"
+      aria-label="properties"
+      actions={
+        <>
           <Button onClick={onClose}>cancel</Button>
           <Button variant="primary" onClick={save} disabled={saving}>
             {saving ? "saving…" : "save"}
           </Button>
-        </div>
-      </div>
+        </>
+      }
+    >
 
       <ul className="collections-panel-list">
         {draft.map((property) => (
@@ -235,7 +238,7 @@ export function PropertiesPanel({ collectionId, schema, onSaved, onClose }: Prop
         </Button>
       </div>
 
-      {error && <p className="ui-field-error">{error}</p>}
-    </section>
+      {error && <p className="ui-field-error" role="alert">{error}</p>}
+    </Section>
   );
 }

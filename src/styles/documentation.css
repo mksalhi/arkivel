@@ -21,8 +21,6 @@
 .docs-page-link:hover { color: var(--color-accent); text-decoration: none; }
 .docs-page-link strong { display: block; font-size: 0.9rem; font-weight: 600; }
 .docs-page-link span span { display: block; font-size: 0.8125rem; line-height: 1.55; color: var(--color-muted); margin-top: 0.35rem; }
-.docs-home-footer { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; border-top: 1px solid var(--color-border); padding-block: 1.5rem; color: var(--color-muted); font-size: 0.75rem; }
-.docs-home-footer a { min-height: 40px; display: inline-flex; align-items: center; }
 .docs-empty { padding: 3rem 0; max-width: 38rem; }
 .docs-empty h2 { font-family: var(--font-display); font-size: 1.8rem; }
 .docs-empty p { color: var(--color-muted); line-height: 1.7; margin-block: 1rem; }

@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const articleFindMany = vi.fn();
-const articleCount = vi.fn();
+const { articleFindMany, articleCount } = vi.hoisted(() => ({
+  articleFindMany: vi.fn(), articleCount: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/articles/architecture-decisions",
   useRouter: () => ({ refresh: () => undefined }),
 }));
+
+vi.mock("@/lib/auth", () => ({ isAdmin: async () => false }));
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -111,7 +114,10 @@ describe("focused wiki shell", () => {
 
     const html = renderToStaticMarkup(await WikiHome());
 
-    expect(html).toContain("<h1>home</h1>");
+    const home = document.createElement("main");
+    home.innerHTML = html;
+    expect(home.querySelector("h1")?.textContent).toBe("home");
+    expect(home.querySelector('a[href="/articles/new"]')).toBeNull();
     expect(html).toContain('aria-label="Breadcrumb"');
     expect(html).toContain("recently updated");
     expect(html).toContain("architecture decisions");

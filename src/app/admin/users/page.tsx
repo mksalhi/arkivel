@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DataTable, EmptyState, LinkButton, LoadingState, Page, PageHeader } from "@/components/ui";
+import { EmptyState, IndexList, IndexRow, LoadingState, Page, PageHeader, Select } from "@/components/ui";
+import { formatDate, plural } from "@/lib/utils";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 const TRAIL = [TRAIL_ROOTS.admin, { label: "users" }];
@@ -26,107 +27,62 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     fetch("/api/users")
-      .then((r) => r.json())
-      .then((data) => {
-        setUsers(Array.isArray(data) ? data : []);
-        setLoading(false);
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
       })
-      .catch(() => setLoading(false));
+      .then(setUsers)
+      .catch(() => setError("could not load users. check your access and try again."))
+      .finally(() => setLoading(false));
   }, []);
 
   async function changeRole(userId: string, role: string) {
     setSaving(userId);
     setError("");
-    const res = await fetch("/api/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, role }),
-    });
-    if (res.ok) {
-      const updated = await res.json();
-      setUsers((prev) =>
-        prev.map((u) => (u.id === updated.id ? { ...u, role: updated.role } : u))
-      );
-    } else {
+    try {
+      const response = await fetch("/api/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, role }),
+      });
+      if (!response.ok) throw new Error();
+      setUsers((users) => users.map((user) => user.id === userId ? { ...user, role } : user));
+    } catch {
       setError("could not update the role. try again.");
+    } finally {
+      setSaving(null);
     }
-    setSaving(null);
-  }
-
-  const header = (
-    <PageHeader title="users" description="everyone with an account and the role they hold." />
-  );
-
-  if (loading) {
-    return (
-      <Page trail={TRAIL}>
-        {header}
-        <LoadingState />
-      </Page>
-    );
   }
 
   return (
     <Page trail={TRAIL}>
-      {header}
-
-      {error && <p className="text-[12px] text-danger mb-3">{error}</p>}
-
-      <DataTable>
-        <thead>
-          <tr>
-            <th>user</th>
-            <th>email</th>
-            <th className="w-24">pages</th>
-            <th className="w-24">edits</th>
-            <th className="w-32">joined</th>
-            <th className="w-36">role</th>
-          </tr>
-        </thead>
-        <tbody>
+      <PageHeader title="users" description="everyone with an account and the role they hold." />
+      {error && <p className="ui-field-error" role="alert">{error}</p>}
+      {loading ? <LoadingState /> : users.length ? (
+        <IndexList aria-label="users">
           {users.map((user) => (
-            <tr key={user.id}>
-              <td>
-                <div className="font-medium">{user.displayName || user.username}</div>
-                <div className="text-[11px] text-muted">@{user.username}</div>
-              </td>
-              <td className="text-muted">{user.email}</td>
-              <td className="text-center">{user._count.articles}</td>
-              <td className="text-center">{user._count.revisions}</td>
-              <td className="text-muted text-[12px]">
-                {new Date(user.createdAt).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
-              </td>
-              <td>
-                <select
+            <IndexRow
+              key={user.id}
+              title={user.displayName ? `${user.displayName} · @${user.username}` : user.username}
+              detail={<>
+                {user.email} · joined {formatDate(user.createdAt)}
+                <br />
+                {plural(user._count.articles, "page", "pages")} · {plural(user._count.revisions, "edit", "edits")}
+              </>}
+              meta={
+                <Select
                   aria-label={`role for ${user.username}`}
                   value={user.role}
-                  disabled={saving === user.id}
-                  onChange={(e) => changeRole(user.id, e.target.value)}
-                  className="border border-border bg-surface px-2 py-0.5 text-[12px] text-foreground focus:border-accent disabled:opacity-50 w-full"
+                  disabled={saving !== null}
+                  onChange={(event) => changeRole(user.id, event.target.value)}
                 >
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </td>
-            </tr>
+                  {ROLES.map((role) => <option key={role}>{role}</option>)}
+                </Select>
+              }
+            />
           ))}
-        </tbody>
-      </DataTable>
-
-      {users.length === 0 && <EmptyState
-          title="no users yet"
-          description="accounts appear here once people register."
-          actions={<LinkButton href="/register">register</LinkButton>}
-        />}
+        </IndexList>
+      ) : !error && <EmptyState title="no users yet" />}
     </Page>
   );
 }
-
-export const dynamic = "force-dynamic";

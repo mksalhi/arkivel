@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
-import { Chip } from "@/components/ui";
+import { Chip, IconButton } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import type { PersonOption } from "@/modules/collections/model";
 import type { PropertyDefinition, PropertyValue } from "@/modules/collections/properties";
@@ -116,9 +116,9 @@ function RelationChip({ collectionId, itemId, onRemove, disabled }: { collection
   return (
     <div className="collections-choice-selected-item">
       <Chip>{label}</Chip>
-      <button type="button" className="collections-choice-remove" aria-label={`remove ${label}`} disabled={disabled} onClick={onRemove}>
+      <IconButton className="collections-choice-remove" label={`remove ${label}`} disabled={disabled} onClick={onRemove}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
-      </button>
+      </IconButton>
     </div>
   );
 }
@@ -291,15 +291,16 @@ export function PropertyEditor(props: EditorProps) {
     case "checkbox": {
       const checked = value === true;
       return (
-        <input
-          id={id}
-          type="checkbox"
-          className="collections-checkbox"
-          checked={checked}
-          disabled={readOnly || disabled}
-          aria-label={property.name}
-          onChange={(event) => onChange(event.target.checked)}
-        />
+        <label className="collections-checkbox">
+          <input
+            id={id}
+            type="checkbox"
+            checked={checked}
+            disabled={readOnly || disabled}
+            aria-label={property.name}
+            onChange={(event) => onChange(event.target.checked)}
+          />
+        </label>
       );
     }
     case "select": {

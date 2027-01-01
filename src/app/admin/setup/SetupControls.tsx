@@ -5,9 +5,17 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useToast } from "@/components/Toast";
 import { Button, Notice, Section, ToggleSwitch } from "@/components/ui";
+import { plural } from "@/lib/utils";
 import { MODULES } from "@/modules/registry";
 import type { Preview } from "@/presets/preview";
 import type { Setup } from "@/presets/setup";
+
+function summary(plan: Preview) {
+  if (plan.conflicts.length) return <span className="text-danger">conflict</span>;
+  if (plan.create.length) return plural(plan.create.length, "new collection", "new collections");
+  if (plan.add.length) return plural(plan.add.length, "new module", "new modules");
+  return "nothing to add";
+}
 
 export default function SetupControls({ setup }: { setup: Setup }) {
   const router = useRouter();
@@ -43,19 +51,37 @@ export default function SetupControls({ setup }: { setup: Setup }) {
     );
     const ready = !plan.create.length && !plan.add.length;
     return (
-      <form className="space-y-2 pb-3 text-[13px]" onSubmit={(event) => {
+      <form className="setup-preview grid justify-items-start gap-3 pb-3 text-[13px]" onSubmit={(event) => {
         event.preventDefault();
         save("POST", { preview: plan, samples: new FormData(event.currentTarget).has("samples") });
       }}>
-        {plan.reuse.length > 0 && <p>existing collections · {plan.reuse.map((slug, i) => (
-          <span key={slug}>{i > 0 && ", "}{modules.enabled.includes("collections")
-            ? <Link className="underline" href={`/collections/${slug}`}>{slug}</Link> : slug}</span>
-        ))}</p>}
-        {plan.create.length > 0 && <p>create collections · {plan.create.join(", ")}</p>}
-        {plan.add.length > 0 && <p>enable modules · {plan.add.join(", ")}</p>}
+        <dl className="grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-5">
+          {plan.reuse.length > 0 && (
+            <>
+              <dt className="text-muted">keep collections</dt>
+              <dd className="flex flex-wrap gap-x-3">
+                {plan.reuse.map((slug) => modules.enabled.includes("collections")
+                  ? <Link key={slug} className="underline" href={`/collections/${slug}`}>{slug}</Link>
+                  : <span key={slug}>{slug}</span>)}
+              </dd>
+            </>
+          )}
+          {plan.create.length > 0 && (
+            <>
+              <dt className="text-muted">create collections</dt>
+              <dd>{plan.create.join(", ")}</dd>
+            </>
+          )}
+          {plan.add.length > 0 && (
+            <>
+              <dt className="text-muted">enable modules</dt>
+              <dd>{plan.add.join(", ")}</dd>
+            </>
+          )}
+        </dl>
         {plan.pinsDefaults && <p className="text-muted">this saves a custom module selection. reset to defaults to follow deployment settings again.</p>}
         {plan.samples.length > 0 && (
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2">
             <input type="checkbox" name="samples" disabled={busy} />
             include examples in {plan.samples.join(", ")}
           </label>
@@ -68,22 +94,23 @@ export default function SetupControls({ setup }: { setup: Setup }) {
   }
 
   return (
-    <div aria-busy={busy}>
+    <div aria-busy={busy} className="grid min-w-0 gap-6">
       {current && <Section title={current.name}>{preview(current)}</Section>}
       <Section title="add from another preset">
-        <p className="mb-3 text-[13px] text-muted">add collections without changing your home page or disabling any modules.</p>
-        {others.map((plan) => (
-          <details key={plan.id} className="border-t border-border">
-            <summary className="cursor-pointer py-3 text-sm font-medium text-heading">
-              <span>{plan.name}</span>
-              {plan.conflicts.length > 0 ? <span className="float-right text-danger">conflict</span>
-                : !plan.create.length && !plan.add.length && <span className="float-right font-normal text-muted">nothing to add</span>}
-            </summary>
-            {preview(plan)}
-          </details>
-        ))}
+        <p className="text-[13px] text-muted">keep your home page and modules. expand a preset to review what it adds.</p>
+        <div>
+          {others.map((plan) => (
+            <details key={plan.id} className="setup-choice border-t border-border">
+              <summary className="cursor-pointer py-3 text-sm font-medium text-heading">
+                {plan.name}
+                <span className="ms-3 text-xs font-normal text-muted">{summary(plan)}</span>
+              </summary>
+              {preview(plan)}
+            </details>
+          ))}
+        </div>
       </Section>
-      <details className="mt-4 border-t border-border">
+      <details className="setup-choice border-t border-border">
         <summary className="cursor-pointer py-3 text-sm font-medium text-heading">
           modules · {modules.enabled.length} of {MODULES.length} enabled
         </summary>
@@ -94,12 +121,12 @@ export default function SetupControls({ setup }: { setup: Setup }) {
         {MODULES.map(({ id, name, description }) => {
           const required = modules.required.includes(id);
           return (
-            <div key={id} className="flex items-center justify-between gap-5 border-t border-border py-3">
+            <div key={id} className="setup-module flex items-center justify-between gap-5 border-t border-border py-3">
               <div>
                 <div className="text-sm font-medium text-heading">{name}{required && ` · required by ${setup.preset}`}</div>
-                <p className="text-[13px] text-muted">{description}</p>
+                <p id={`module-${id}`} className="text-[13px] text-muted">{description}</p>
               </div>
-              <ToggleSwitch aria-label={name} checked={modules.enabled.includes(id)} disabled={busy || required}
+              <ToggleSwitch aria-label={name} aria-describedby={`module-${id}`} checked={modules.enabled.includes(id)} disabled={busy || required}
                 onClick={() => save("PUT", { enabled: modules.requested.includes(id)
                   ? modules.requested.filter((value) => value !== id) : [...modules.requested, id] })} />
             </div>

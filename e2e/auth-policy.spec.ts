@@ -26,3 +26,20 @@ test("password login reaches shared admin authorization and logout revokes it", 
   expect((await page.request.get("/api/users")).status()).toBe(401);
   expect(await (await page.request.get("/api/auth/check")).json()).toMatchObject({ admin: false, user: null });
 });
+
+test("settings keep the current browser marked after a later sign-in", async ({ page, browser, baseURL }, testInfo) => {
+  const data = { username: "smoke-admin", password: process.env.SMOKE_ADMIN_PASSWORD || "arkivel-smoke-admin" };
+  const device = `Second test device ${testInfo.project.name}`;
+  const other = await browser.newContext({ baseURL, userAgent: device });
+  try {
+    expect((await page.request.post("/api/auth/login", { data })).ok()).toBe(true);
+    expect((await other.request.post("/api/auth/login", { data })).ok()).toBe(true);
+    await page.goto("/settings/sessions");
+    const devices = page.getByRole("list", { name: "active sessions" });
+    await expect(devices.getByText("current", { exact: true })).toHaveCount(1);
+    await expect(devices.getByRole("button", { name: `revoke ${device} session` })).toBeVisible();
+  } finally {
+    await other.request.post("/api/auth/logout");
+    await other.close();
+  }
+});

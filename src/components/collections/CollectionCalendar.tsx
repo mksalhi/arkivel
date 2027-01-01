@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { PlusIcon } from "@/components/icons";
+import { Button, IconButton, Input } from "@/components/ui";
 import type { ItemDTO } from "@/modules/collections/model";
 import { propertyValue, type PropertyDefinition } from "@/modules/collections/properties";
 
@@ -54,14 +55,14 @@ export function CollectionCalendar({ items, property, slug, canEdit, onNew }: Pr
       <div className="collections-calendar-toolbar">
         <h2>{new Date(`${month}-01T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h2>
         <div>
-          <Button aria-label="previous month" onClick={() => shift(-1)}>
+          <IconButton label="previous month" onClick={() => shift(-1)}>
             ←
-          </Button>
+          </IconButton>
           <Button onClick={() => setMonth(today.slice(0, 7))}>today</Button>
-          <Button aria-label="next month" onClick={() => shift(1)}>
+          <IconButton label="next month" onClick={() => shift(1)}>
             →
-          </Button>
-          <input
+          </IconButton>
+          <Input
             type="month"
             aria-label="calendar month"
             value={month}
@@ -71,7 +72,7 @@ export function CollectionCalendar({ items, property, slug, canEdit, onNew }: Pr
           />
         </div>
       </div>
-      <div className="collections-calendar-scroll">
+      <div className="collections-calendar-scroll" tabIndex={0} role="region" aria-label="calendar days">
         <div className="collections-calendar-grid">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
             <div key={day} className="collections-calendar-weekday">
@@ -91,9 +92,9 @@ export function CollectionCalendar({ items, property, slug, canEdit, onNew }: Pr
                     {date.getDate()}
                   </time>
                   {canEdit && (
-                    <Button aria-label={`add item on ${day}`} onClick={() => onNew(day)}>
-                      +
-                    </Button>
+                    <IconButton label={`add item on ${day}`} onClick={() => onNew(day)}>
+                      <PlusIcon />
+                    </IconButton>
                   )}
                 </header>
                 {(byDay.get(day) ?? []).map(itemLink)}
@@ -105,7 +106,7 @@ export function CollectionCalendar({ items, property, slug, canEdit, onNew }: Pr
       {undated.length > 0 && (
         <div className="collections-calendar-undated">
           <h3>
-            No {property.name} <span className="collections-count">{undated.length}</span>
+            no {property.name} <span className="collections-count">{undated.length}</span>
           </h3>
           <div>{undated.map(itemLink)}</div>
         </div>

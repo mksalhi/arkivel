@@ -1,14 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Button,
-  Page,
-  PageHeader,
-  SectionPanel,
-} from "@/components/ui";
+import { Button, IndexList, IndexRow, LoadingState, Page, PageHeader, Section } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { config, type WikiSkin } from "@/lib/config";
 import { DEFAULT_PREFERENCES, type UserPreferences } from "@/lib/preferences";
@@ -16,7 +10,6 @@ import { SKINS, SKIN_COOKIE, SKIN_LABELS, applySkin } from "@/lib/skin";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
 const TRAIL = [TRAIL_ROOTS.settings];
-const SETTINGS_DESCRIPTION = "preferences for your account and how the wiki looks.";
 
 type SkinChoice = UserPreferences["skin"];
 
@@ -111,85 +104,55 @@ export default function SettingsPage() {
     return null;
   }
 
-  if (loading) {
-    return (
-      <Page trail={TRAIL}>
-        <PageHeader title="settings" description={SETTINGS_DESCRIPTION} />
-        <div className="space-y-4">
-          <div className="skeleton skeleton-title" />
-          <div className="skeleton skeleton-text w-3/4" />
-          <div className="skeleton skeleton-text w-1/2" />
-          <div className="skeleton skeleton-text w-2/3" />
-        </div>
-      </Page>
-    );
-  }
-
   return (
-    <Page trail={TRAIL}>
-      <PageHeader title="settings" description={SETTINGS_DESCRIPTION} />
-
-      <div className="max-w-xl space-y-6">
-        <SectionPanel title="appearance" bodyClassName="space-y-3">
-          <fieldset>
-            <legend className="ui-label mb-1.5">skin</legend>
-            <div className="skin-options">
-              {SKIN_OPTIONS.map((option) => (
-                <label
-                  key={option.value || "default"}
-                  className="skin-option text-[13px]"
-                >
-                  <input
-                    type="radio"
-                    name="skin"
-                    value={option.value}
-                    checked={prefs.skin === option.value}
-                    onChange={() => selectSkin(option.value)}
-                    className="accent-accent mt-0.5"
-                  />
-                  <span>
-                    <span className="skin-preview" data-preview={option.value || config.wikiSkin} aria-hidden="true"><i /><span>Field notes<br />A place for ideas.</span></span>
-                    <span className="block">{option.name}</span>
-                    <span className="block text-muted">{option.description}</span>
-                  </span>
-                </label>
-              ))}
+    <Page trail={TRAIL} width="narrow">
+      <PageHeader title="settings" />
+      {loading ? (
+        <LoadingState label="loading settings…" />
+      ) : (
+        <>
+          <Section title="appearance">
+            <fieldset className="min-w-0">
+              <legend className="ui-sr-only">skin</legend>
+              <div className="skin-options">
+                {SKIN_OPTIONS.map((option) => (
+                  <label key={option.value || "default"} className="skin-option text-[13px]">
+                    <input
+                      type="radio"
+                      name="skin"
+                      value={option.value}
+                      checked={prefs.skin === option.value}
+                      onChange={() => selectSkin(option.value)}
+                      className="accent-accent"
+                    />
+                    <span className="skin-option-body">
+                      <span className="skin-preview" data-preview={option.value || config.wikiSkin} aria-hidden="true">
+                        <i /><span>Field notes<br />A place for ideas.</span>
+                      </span>
+                      <span>
+                        <span className="block font-medium text-heading">{option.name}</span>
+                        <span className="block text-muted">{option.description}</span>
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Button onClick={handleSave} disabled={saving} variant="primary">
+                {saving ? "saving…" : "save settings"}
+              </Button>
+              <Button onClick={handleReset}>reset to defaults</Button>
             </div>
-          </fieldset>
-        </SectionPanel>
-
-        <SectionPanel title="sessions" bodyClassName="text-[13px]">
-          <p className="text-muted mb-2">
-            review devices signed in to your account and revoke old sessions.
-          </p>
-          <Link href="/settings/sessions" className="text-accent hover:underline text-[13px]">
-            manage sessions →
-          </Link>
-        </SectionPanel>
-
-        <SectionPanel title="api tokens" bodyClassName="text-[13px]">
-          <p className="text-muted mb-2">
-            personal access tokens let scripts and other apps use the api as you.
-          </p>
-          <Link href="/settings/tokens" className="text-accent hover:underline text-[13px]">
-            manage api tokens →
-          </Link>
-        </SectionPanel>
-
-        <div className="flex items-center gap-3 pt-2">
-          <Button
-            onClick={handleSave}
-            disabled={saving}
-            variant="primary"
-            className="disabled:opacity-50"
-          >
-            {saving ? "saving…" : "save settings"}
-          </Button>
-          <Button onClick={handleReset} type="button">
-            reset to defaults
-          </Button>
-        </div>
-      </div>
+          </Section>
+          <Section title="account">
+            <IndexList>
+              <IndexRow href="/settings/sessions" title="sessions" detail="review signed-in devices and revoke old sessions" />
+              <IndexRow href="/settings/tokens" title="api tokens" detail="manage access for scripts and apps that use your account" />
+            </IndexList>
+          </Section>
+        </>
+      )}
     </Page>
   );
 }

@@ -28,14 +28,16 @@
 @import "../styles/links-content.css";
 @import "../styles/article.css";
 @import "../styles/editor.css";
-@import "../styles/home.css";
 @import "../styles/misc.css";
 @import "../styles/overlays.css";
 @import "../styles/modes.css";
 @import "../styles/command-palette.css";
 @import "../styles/folio.css";
+@import "../styles/folio-navigation.css";
+@import "../styles/folio-reading.css";
 @import "../styles/collections.css";
 @import "../styles/collection-picker.css";
+@import "../styles/folio-management.css";
 @import "../styles/media.css";
 @import "../styles/media-site.css";
 @import "../styles/reading-skins.css";

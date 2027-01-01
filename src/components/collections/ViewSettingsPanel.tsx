@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Section } from "@/components/ui";
 import type { ViewDTO } from "@/modules/collections/model";
 import { VIEW_KINDS, type Filter, type PropertySchema, type ViewConfig, type ViewKind } from "@/modules/collections/properties";
 import { api, describeFailure } from "./api";
@@ -75,18 +75,21 @@ export function ViewSettingsPanel({ collectionId, schema, view, viewCount, onSav
   };
 
   return (
-    <section className="collections-panel" aria-label="view settings">
-      <div className="collections-panel-header">
-        <h2 className="ui-section-title">view settings</h2>
-        <div className="ui-section-actions">
+    <Section
+      className="collections-panel"
+      title="view settings"
+      aria-label="view settings"
+      actions={
+        <>
           <Button onClick={onClose}>cancel</Button>
           <Button variant="primary" onClick={save} disabled={saving || !persisted}>
             {saving ? "saving…" : "save"}
           </Button>
-        </div>
-      </div>
+        </>
+      }
+    >
 
-      {!persisted && <p className="ui-muted">this collection has no stored view yet; add one from the tab strip to change its settings.</p>}
+      {!persisted && <p className="ui-muted">add a view from the tab strip to change its settings.</p>}
 
       <div className="collections-panel-grid">
         <label className="ui-label" htmlFor="collections-view-name">
@@ -192,7 +195,7 @@ export function ViewSettingsPanel({ collectionId, schema, view, viewCount, onSav
       <div className="collections-view-filters">
         <div className="collections-panel-header">
           <h3>
-            Filters <span className="ui-muted">match all conditions</span>
+            filters <span className="ui-muted">match all conditions</span>
           </h3>
           <Button
             onClick={() =>
@@ -311,6 +314,6 @@ export function ViewSettingsPanel({ collectionId, schema, view, viewCount, onSav
           {error}
         </p>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { PUBLISHED_ARTICLE_FILTER } from "@/lib/article-visibility";
 import prisma from "@/lib/prisma";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { formatDate } from "@/lib/utils";
-import { EmptyState, LinkButton, Page, PageHeader, Section } from "@/components/ui";
+import { Chip, EmptyState, IndexList, IndexRow, LinkButton, Page, PageHeader, Section } from "@/components/ui";
 
 export default async function RecentChangesPage() {
-  // Get recent revisions (edits)
   const revisions = await prisma.articleRevision.findMany({
-    where: { article: { published: true, status: "published" } },
+    where: { article: PUBLISHED_ARTICLE_FILTER },
     take: 50,
     orderBy: { createdAt: "desc" },
     include: {
@@ -21,9 +21,8 @@ export default async function RecentChangesPage() {
     },
   });
 
-  // Get recently created articles
   const recentArticles = await prisma.article.findMany({
-    where: { published: true, status: "published" },
+    where: PUBLISHED_ARTICLE_FILTER,
     take: 50,
     orderBy: { createdAt: "desc" },
     select: {
@@ -35,7 +34,6 @@ export default async function RecentChangesPage() {
     },
   });
 
-  // Merge into a unified timeline
   type ChangeEntry = {
     id: string;
     date: Date;
@@ -67,11 +65,9 @@ export default async function RecentChangesPage() {
     })),
   ];
 
-  // Sort by date descending and take top 50
   entries.sort((a, b) => b.date.getTime() - a.date.getTime());
   const timeline = entries.slice(0, 50);
 
-  // Group by date string
   const grouped: Record<string, ChangeEntry[]> = {};
   for (const entry of timeline) {
     const dateKey = formatDate(entry.date);
@@ -92,43 +88,20 @@ export default async function RecentChangesPage() {
         <div className="space-y-3">
           {Object.entries(grouped).map(([date, changes]) => (
             <Section key={date} title={date}>
-              <ul className="wiki-compact-list text-[13px]">
-                {changes.map((entry) => (
-                  <li key={entry.id} className="wiki-compact-list-item">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <span
-                        className={`ui-chip flex-shrink-0 ${
-                          entry.type === "create"
-                            ? "ui-chip-info"
-                            : ""
-                        }`}
-                      >
-                        {entry.type === "create" ? "new" : "edit"}
-                      </span>
-                      <div className="min-w-0">
-                        <Link href={`/articles/${entry.articleSlug}`} className="font-medium">
-                          {entry.articleTitle}
-                        </Link>
-                        {entry.category && (
-                          <span className="text-muted text-[11px] ml-1">
-                            (<Link href={`/categories/${entry.category.slug}`}>
-                              {entry.category.name}
-                            </Link>)
-                          </span>
-                        )}
-                        {entry.summary && (
-                          <span className="text-muted italic ml-1">
-                            - {entry.summary}
-                          </span>
-                        )}
-                        {entry.type === "create" && (
-                          <span className="text-muted italic ml-1">- created</span>
-                        )}
-                      </div>
-                    </div>
-                  </li>
+              <IndexList>
+                {changes.map(({ id, articleSlug, articleTitle, category, summary, type }) => (
+                  <IndexRow
+                    key={id}
+                    href={`/articles/${articleSlug}`}
+                    title={articleTitle}
+                    detail={summary}
+                    meta={<>
+                      {category && <Link href={`/categories/${category.slug}`}>{category.name}</Link>}
+                      <Chip tone={type === "create" ? "info" : "default"}>{type === "create" ? "new" : "edit"}</Chip>
+                    </>}
+                  />
                 ))}
-              </ul>
+              </IndexList>
             </Section>
           ))}
         </div>

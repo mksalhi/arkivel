@@ -1,6 +1,6 @@
 import { requireModule } from "@/modules/enabled";
 import prisma from "@/lib/prisma";
-import { Page, PageHeader } from "@/components/ui";
+import { Page } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { canEditCollections } from "@/modules/collections/access";
 import { listCollections } from "@/modules/collections/queries";
@@ -18,10 +18,6 @@ export default async function CollectionsPage() {
 
   return (
     <Page trail={TRAIL}>
-      <PageHeader
-        title="collections"
-        description="tables of typed items — tasks, reading lists, trackers — built from templates instead of new features."
-      />
       <CollectionsIndex collections={collections} categories={categories} canEdit={canEdit} />
     </Page>
   );

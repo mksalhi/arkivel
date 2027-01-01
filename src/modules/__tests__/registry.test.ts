@@ -66,6 +66,14 @@ describe("module registry", () => {
     expect(CORE_NAV.every((entry) => entry.order > 0)).toBe(true);
   });
 
+  it("only offers page creation to admins in both navigation and search", () => {
+    for (const admin of [false, true]) {
+      const member = { admin, loggedIn: true };
+      expect(composeNav("top", [], member).some(entry => entry.href === "/articles/new")).toBe(admin);
+      expect(composeCommands([], member).some(entry => entry.href === "/articles/new")).toBe(admin);
+    }
+  });
+
   it("composes palette commands with core entries first and module commands after", () => {
     const labels = composeCommands(WIKI_MODULES, { admin: true, loggedIn: true }).map(
       (command) => command.label,
@@ -75,6 +83,6 @@ describe("module registry", () => {
     expect(labels).toContain("api reference");
 
     const visitor = composeCommands(["graph"], { admin: false, loggedIn: false }).map((command) => command.label);
-    expect(visitor).toEqual(["all pages", "inbox", "tags", "search", "new page", "graph"]);
+    expect(visitor).toEqual(["all pages", "inbox", "tags", "search", "home", "graph"]);
   });
 });

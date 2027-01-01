@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { PanelRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import LocalGraph from "@/components/LocalGraph";
+import { useSkin } from "@/components/SkinContext";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { useScrollLock } from "@/lib/useScrollLock";
 import { useModuleEnabled } from "@/modules/client";
@@ -18,11 +20,12 @@ export default function ArticleRightSidebar({
   slug: string;
   backlinks: BacklinkItem[];
 }) {
-  // The graph tab belongs to the graph module; without it the rail is outline-only.
   const graphEnabled = useModuleEnabled("graph");
-  const [panel, setPanel] = useState<Panel>(graphEnabled ? "graph" : "outline");
-  const showGraph = graphEnabled && panel === "graph";
-  const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const skin = useSkin();
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [headings, setHeadings] = useState<HeadingItem[] | null>(null);
+  const preferGraph = skin !== "folio" || headings?.length === 0;
+  const showGraph = graphEnabled && (panel ? panel === "graph" : preferGraph);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
@@ -31,11 +34,11 @@ export default function ArticleRightSidebar({
   useFocusTrap(asideRef, mobileOpen);
 
   useEffect(() => {
-    const article = document.querySelector(".article-reader-content");
+    const article = document.querySelector(".article-reader");
     if (!article) return;
 
     const updateHeadings = () => {
-      const next = Array.from(article.querySelectorAll("h1, h2, h3, h4"))
+      const next = Array.from(article.querySelectorAll(".article-reader-content :is(h1, h2, h3, h4)"))
         .map((element) => ({
           id: element.id,
           text: element.textContent?.trim() || "",
@@ -52,29 +55,31 @@ export default function ArticleRightSidebar({
   }, [slug]);
 
   useEffect(() => {
-    if (headings.length === 0) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((entry) => entry.isIntersecting);
-        if (visible) setActiveId(visible.target.id);
-      },
-      { rootMargin: "0px 0px -70% 0px", threshold: 0 },
-    );
-
-    headings.forEach((heading) => {
-      const element = document.getElementById(heading.id);
+    if (!headings?.length || showGraph) return;
+    const elements = headings.map(({ id }) => document.getElementById(id));
+    const observer = new IntersectionObserver(() => {
+      const current = elements.findLast((element) => element && element.getBoundingClientRect().top <= 80);
+      setActiveId(current?.id ?? headings[0].id);
+    }, { rootMargin: "-80px 0px 0px" });
+    elements.forEach((element) => {
       if (element) observer.observe(element);
     });
     return () => observer.disconnect();
-  }, [headings]);
+  }, [headings, showGraph]);
 
   useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMobileOpen(false);
     };
+    const desktop = window.matchMedia("(min-width: 75rem)");
+    const close = () => setMobileOpen(false);
+    desktop.addEventListener("change", close);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [mobileOpen]);
 
   return (
@@ -82,22 +87,18 @@ export default function ArticleRightSidebar({
       <button
         type="button"
         className="article-context-toggle"
-        onClick={() => setMobileOpen((open) => !open)}
-        aria-label={mobileOpen ? "Close page context" : "Open page context"}
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open page context"
         aria-expanded={mobileOpen}
         aria-controls="article-context"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <line x1="14" y1="3" x2="14" y2="21" />
-        </svg>
+        <PanelRight size={18} aria-hidden="true" />
       </button>
 
       {mobileOpen && (
-        <button
-          type="button"
+        <div
           className="article-context-backdrop"
-          aria-label="Close page context"
+          aria-hidden="true"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -111,13 +112,34 @@ export default function ArticleRightSidebar({
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen ? true : undefined}
       >
-        <div className="article-context-tabs" role="tablist" aria-label="Page context views">
+        <button
+          type="button"
+          className="article-context-close"
+          aria-label="Close page context"
+          onClick={() => setMobileOpen(false)}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+        <div
+          className="article-context-tabs"
+          role="tablist"
+          aria-label="Page context views"
+          onKeyDown={(event) => {
+            if (!graphEnabled || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const graph = event.key === "Home" || (event.key !== "End" && !showGraph);
+            const next = graph ? "graph" : "outline";
+            setPanel(next);
+            document.getElementById(`article-context-${next}-tab`)?.focus();
+          }}
+        >
           {graphEnabled && (
             <button
               type="button"
               id="article-context-graph-tab"
               role="tab"
               aria-selected={showGraph}
+              tabIndex={showGraph ? 0 : -1}
               aria-controls="article-context-graph"
               className={showGraph ? "article-context-tab-active" : undefined}
               onClick={() => setPanel("graph")}
@@ -130,6 +152,7 @@ export default function ArticleRightSidebar({
             id="article-context-outline-tab"
             role="tab"
             aria-selected={!showGraph}
+            tabIndex={showGraph ? -1 : 0}
             aria-controls="article-context-outline"
             className={!showGraph ? "article-context-tab-active" : undefined}
             onClick={() => setPanel("outline")}
@@ -138,58 +161,62 @@ export default function ArticleRightSidebar({
           </button>
         </div>
 
-        {showGraph ? (
+        {graphEnabled && (
           <div
             id="article-context-graph"
+            hidden={!showGraph}
+            tabIndex={0}
             role="tabpanel"
             aria-labelledby="article-context-graph-tab"
             className="article-context-panel article-context-graph"
           >
-            <LocalGraph slug={slug} />
-          </div>
-        ) : (
-          <div
-            id="article-context-outline"
-            role="tabpanel"
-            aria-labelledby="article-context-outline-tab"
-            className="article-context-panel article-context-outline"
-          >
-            <nav aria-label="Page outline">
-              {headings.length === 0 ? (
-                <p className="article-context-empty">no headings found.</p>
-              ) : (
-                <ol>
-                  {headings.map((heading) => (
-                    <li key={heading.id} style={{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 0.9}rem` }}>
-                      <a
-                        href={`#${heading.id}`}
-                        aria-current={activeId === heading.id ? "location" : undefined}
-                        onClick={() => setMobileOpen(false)}
-                      >
-                        {heading.text}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </nav>
-
-            {backlinks.length > 0 && (
-              <section className="article-context-backlinks" aria-labelledby="article-backlinks-heading">
-                <h2 id="article-backlinks-heading">linked from</h2>
-                <ul>
-                  {backlinks.map((backlink) => (
-                    <li key={backlink.id}>
-                      <Link href={`/articles/${backlink.slug}`} onClick={() => setMobileOpen(false)}>
-                        {backlink.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {showGraph && <LocalGraph slug={slug} />}
           </div>
         )}
+        <div
+          id="article-context-outline"
+          hidden={showGraph}
+          tabIndex={0}
+          role="tabpanel"
+          aria-labelledby="article-context-outline-tab"
+          className="article-context-panel article-context-outline"
+        >
+          <nav aria-label="Page outline">
+            {headings?.length === 0 ? (
+              <p className="article-context-empty">no headings found.</p>
+            ) : (
+              <ol>
+                {headings?.map((heading) => (
+                  <li key={heading.id} style={{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 0.9}rem` }}>
+                    <a
+                      href={`#${heading.id}`}
+                      dir="auto"
+                      aria-current={activeId === heading.id ? "location" : undefined}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {heading.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </nav>
+
+          {headings && backlinks.length > 0 && (
+            <section className="article-context-backlinks" aria-labelledby="article-backlinks-heading">
+              <h2 id="article-backlinks-heading">linked from</h2>
+              <ul>
+                {backlinks.map((backlink) => (
+                  <li key={backlink.id}>
+                    <Link href={`/articles/${backlink.slug}`} dir="auto" onClick={() => setMobileOpen(false)}>
+                      {backlink.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </aside>
     </>
   );

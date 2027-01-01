@@ -24,7 +24,7 @@ export default async function AdminRedirectsPage() {
         description="redirects are created automatically when an article slug is renamed. you can also add manual redirects here."
       />
 
-      <RedirectsManager initialRedirects={redirects} />
+      <RedirectsManager redirects={redirects} />
     </Page>
   );
 }

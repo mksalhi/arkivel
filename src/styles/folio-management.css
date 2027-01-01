@@ -1,0 +1,131 @@
+html[data-skin="folio"]:where(:not([data-site-mode="media"])) {
+  .skin-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .skin-option {
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.75rem;
+    border: 0;
+    border-radius: var(--radius-control);
+  }
+
+  .skin-option input {
+    margin: 0;
+    accent-color: var(--folio-mark);
+  }
+
+  .skin-option-body {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    line-height: 1.5;
+  }
+
+  .skin-preview {
+    margin: 0;
+    height: auto;
+    min-height: 3.25rem;
+    border-radius: var(--radius-control);
+  }
+
+  .skin-preview span {
+    padding: 0.5rem 0.25rem;
+    line-height: 1.3;
+  }
+
+  .skin-preview[data-preview="editorial"] span {
+    font-size: 0.8125rem;
+  }
+
+  .skin-option:has(input:checked) {
+    background: var(--folio-mark-soft);
+  }
+
+  .skin-option:focus-within {
+    outline-color: var(--folio-focus);
+    outline-offset: 0;
+  }
+
+  .setup-choice,
+  .setup-module {
+    border-color: var(--hairline);
+  }
+
+  .setup-choice > summary {
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-control);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .setup-choice > summary::marker {
+    color: var(--color-muted);
+  }
+
+  .setup-choice[open] > summary {
+    color: var(--folio-mark);
+    background: var(--folio-mark-soft);
+    margin-bottom: 0.75rem;
+  }
+
+  .setup-choice > .setup-preview {
+    padding-inline: 1.5rem;
+  }
+
+  .setup-preview input {
+    accent-color: var(--folio-mark);
+  }
+
+  .setup-module .ui-toggle-switch::after {
+    content: "";
+    position: absolute;
+    inset: -0.6875rem 0;
+  }
+
+  .admin-actions .ui-button {
+    background: transparent;
+    border-color: transparent;
+    padding-inline: 0.5rem;
+  }
+
+  .admin-actions .ui-button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .skin-option:not(:has(input:checked)):hover,
+    .setup-choice:not([open]) > summary:hover,
+    .admin-actions .ui-button:hover {
+      background: var(--folio-hover);
+    }
+
+    .admin-actions .ui-button-danger:hover {
+      background: var(--color-danger-soft);
+    }
+  }
+
+  @media (min-width: 640px) {
+    .setup-choice > summary > span {
+      float: inline-end;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .skin-option-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    .skin-preview {
+      max-width: 9rem;
+    }
+
+    .setup-choice > .setup-preview {
+      padding-inline: 0.5rem;
+    }
+  }
+}

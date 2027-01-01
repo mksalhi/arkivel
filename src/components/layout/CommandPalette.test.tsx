@@ -18,6 +18,7 @@ vi.mock("@/components/AdminContext", () => ({
 import { EnabledModulesProvider } from "@/modules/client";
 import { WIKI_MODULES } from "@/presets";
 import CommandPalette, { openCommandPalette } from "@/components/layout/CommandPalette";
+import Sidebar from "@/components/layout/Sidebar";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -66,6 +67,19 @@ function typeQuery(value: string) {
   });
 }
 
+async function renderSidebar(desktop: boolean) {
+  vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: desktop }));
+  await act(async () => {
+    root.render(
+      <Sidebar
+        brandName="Arkivel"
+        logoMark="/brand/arkivel-logo.svg"
+        categories={[{ id: "qa", name: "QA notes", slug: "qa" }]}
+      />,
+    );
+  });
+}
+
 function flush(ms: number) {
   return act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 }
@@ -100,6 +114,7 @@ describe("CommandPalette", () => {
     });
     container.remove();
     vi.unstubAllGlobals();
+    localStorage.removeItem("sidebar:collapsed");
   });
 
   it("stays closed until ⌘K / Ctrl+K and then exposes a modal dialog", () => {
@@ -119,6 +134,7 @@ describe("CommandPalette", () => {
       "tags",
       "search",
       "new page",
+      "home",
       "settings",
       "admin",
       "collections",
@@ -135,6 +151,43 @@ describe("CommandPalette", () => {
       "use compact skin",
       "copy page link",
     ]);
+  });
+
+  it("uncollapses the rail immediately when switching away from Folio", async () => {
+    await renderSidebar(true);
+    key(window, { key: "b", metaKey: true });
+    expect(container.textContent).not.toContain("QA notes");
+
+    openWithShortcut();
+    typeQuery("wiki skin");
+    key(document.activeElement ?? window, { key: "ArrowDown" });
+    await act(async () => {
+      key(document.activeElement ?? window, { key: "Enter" });
+    });
+
+    expect(document.documentElement.dataset.skin).toBe("wiki");
+    expect(container.textContent).toContain("QA notes");
+    expect(localStorage.getItem("sidebar:collapsed")).toBe("1");
+  });
+
+  it("returns focus through the palette and mobile drawer one Escape at a time", async () => {
+    await renderSidebar(false);
+    const opener = container.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]');
+    const search = container.querySelector<HTMLButtonElement>('[aria-label="Search Arkivel"]');
+    if (!opener || !search) throw new Error("missing navigation controls");
+    opener.focus();
+    act(() => opener.click());
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close navigation");
+    search.focus();
+    act(() => search.click());
+    expect(document.activeElement).toBe(input());
+
+    key(document.activeElement ?? window, { key: "Escape" });
+    expect(document.activeElement).toBe(search);
+    expect(opener.getAttribute("aria-expanded")).toBe("true");
+    key(search, { key: "Escape" });
+    expect(document.activeElement).toBe(opener);
+    expect(opener.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("opens with Ctrl+K and ignores Ctrl+K while typing in a field, but not ⌘K", () => {
@@ -210,6 +263,19 @@ describe("CommandPalette", () => {
     expect(selectedOption()?.textContent).toBe("copy page link");
     key(field, { key: "Home" });
     expect(selectedOption()?.textContent).toBe("all pages");
+  });
+
+  it("opens the page index and keeps home a distinct destination", () => {
+    openWithShortcut();
+    key(document.activeElement ?? window, { key: "Enter" });
+    expect(push).toHaveBeenCalledWith("/articles");
+
+    openWithShortcut();
+    typeQuery("home");
+    key(document.activeElement ?? window, { key: "ArrowDown" });
+    expect(selectedOption()?.textContent).toBe("home");
+    key(document.activeElement ?? window, { key: "Enter" });
+    expect(push).toHaveBeenLastCalledWith("/");
   });
 
   it("navigates with router.push when Enter activates a go-to item", () => {

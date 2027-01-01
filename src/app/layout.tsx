@@ -35,7 +35,7 @@ const SKIN_THEME_COLORS: Record<WikiSkin, { light: string; dark: string }> = {
   editorial: { light: "#f3eee5", dark: "#171512" },
   compact: { light: "#eef2f6", dark: "#101824" },
   wiki: { light: "#f8f9fa", dark: "#181a1b" },
-  folio: { light: "#f6f7f9", dark: "#0b0b0c" },
+  folio: { light: "#fffefa", dark: "#1b1b19" },
 };
 
 // One session lookup per request, shared by the layout and the skin resolver.

@@ -1,19 +1,20 @@
 import type { Prisma } from "@prisma/client";
+import Form from "next/form";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
-import { ARTICLE_STATUSES, type ArticleStatus } from "@/lib/article-status";
+import { ARTICLE_STATUSES, isArticleStatus } from "@/lib/article-status";
 import { articleVisibilityFilter } from "@/lib/article-visibility";
 import { isAdmin } from "@/lib/auth";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { formatDate, plural } from "@/lib/utils";
 import {
   Button,
-  DataTable,
+  Field,
+  IndexList, IndexRow,
   EmptyState,
   LinkButton,
   Page,
   PageHeader,
-  SectionPanel,
   Select,
 } from "@/components/ui";
 
@@ -29,10 +30,6 @@ function firstValue(value: string | string[] | undefined): string {
 function parsePage(value: string): number {
   const page = Number(value);
   return Number.isSafeInteger(page) && page > 0 ? Math.min(page, 10_000) : 1;
-}
-
-function parseStatus(value: string): ArticleStatus | "" {
-  return ARTICLE_STATUSES.includes(value as ArticleStatus) ? (value as ArticleStatus) : "";
 }
 
 function articlesHref({
@@ -60,15 +57,16 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   const params = await searchParams;
   const category = firstValue(params.category);
   const tag = firstValue(params.tag);
-  const status = parseStatus(firstValue(params.status));
+  const requestedStatus = firstValue(params.status);
   const page = parsePage(firstValue(params.page));
   const canViewDrafts = await isAdmin();
+  const status = canViewDrafts && isArticleStatus(requestedStatus) ? requestedStatus : "";
 
   const where: Prisma.ArticleWhereInput = {
     ...articleVisibilityFilter(canViewDrafts),
     ...(category ? { category: { slug: category } } : {}),
     ...(tag ? { tags: { some: { tag: { slug: tag } } } } : {}),
-    ...(canViewDrafts && status ? { status } : {}),
+    ...(status ? { status } : {}),
   };
 
   const [articles, total, categories, tags] = await Promise.all([
@@ -110,7 +108,6 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   return (
     <Page trail={[TRAIL_ROOTS.library, { label: "all pages" }]}>
       <PageHeader
-        kicker="library"
         title="all pages"
         description={`${plural(total, "page", "pages")}${
           category || tag || status ? " matching these filters" : " in the index"
@@ -125,130 +122,57 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
         ) : undefined}
       />
 
-      <SectionPanel title="filters">
-        <form
-          action="/articles"
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.75fr)_auto]"
-          method="get"
-        >
-          {canViewDrafts ? <label className="grid gap-1 text-[12px] text-muted">
-            <span>space</span>
-            <Select defaultValue={category} name="category">
-              <option value="">all spaces</option>
-              {categories.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </label> : null}
-
-          <label className="grid gap-1 text-[12px] text-muted">
-            <span>tag</span>
-            <Select defaultValue={tag} name="tag">
-              <option value="">all tags</option>
-              {tags.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-
-          <label className="grid gap-1 text-[12px] text-muted">
-            <span>status</span>
-            <Select defaultValue={status} name="status">
+      <Form key={filterHref(1)} action="/articles" className="ui-filter-form" role="search" aria-label="filter pages">
+        <Field htmlFor="filter-space" label="space">
+          <Select id="filter-space" defaultValue={category} name="category">
+            <option value="">all spaces</option>
+            {categories.map((space) => <option key={space.id} value={space.slug}>{space.name}</option>)}
+          </Select>
+        </Field>
+        <Field htmlFor="filter-tag" label="tag">
+          <Select id="filter-tag" defaultValue={tag} name="tag">
+            <option value="">all tags</option>
+            {tags.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
+          </Select>
+        </Field>
+        {canViewDrafts && (
+          <Field htmlFor="filter-status" label="status">
+            <Select id="filter-status" defaultValue={status} name="status">
               <option value="">all statuses</option>
-              {ARTICLE_STATUSES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
+              {ARTICLE_STATUSES.map((value) => <option key={value}>{value}</option>)}
             </Select>
-          </label>
-
-          <div className="flex items-end gap-2">
-            <Button type="submit">
-              filter
-            </Button>
-            <LinkButton href="/articles">clear</LinkButton>
-          </div>
-        </form>
-      </SectionPanel>
+          </Field>
+        )}
+        <div className="flex items-center gap-3">
+          <Button type="submit">filter</Button>
+          {(category || tag || status) && <Link href="/articles">clear</Link>}
+        </div>
+      </Form>
 
       {articles.length === 0 ? (
         <EmptyState
-          actions={canViewDrafts ? <LinkButton href="/articles/new">new page</LinkButton> : undefined}
-          description="adjust the filters or create the first matching page."
           title="no pages found"
+          description={category || tag || status ? "clear the filters to see all pages." : "published pages will appear here."}
         />
       ) : (
-        <DataTable>
-          <thead>
-            <tr>
-              <th>page</th>
-              <th className="w-36">space</th>
-              <th className="w-48">tags</th>
-              <th className="w-24">status</th>
-              <th className="w-36">updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {articles.map((article) => (
-              <tr key={article.id}>
-                <td>
-                  <Link className="font-medium" href={`/articles/${article.slug}`}>
-                    {article.title}
-                  </Link>
-                  {article.excerpt ? (
-                    <p className="mt-1 text-[12px] text-muted">
-                      {article.excerpt.slice(0, 140)}
-                      {article.excerpt.length > 140 ? "…" : ""}
-                    </p>
-                  ) : null}
-                </td>
-                <td>
-                  {article.category ? (
-                    <Link
-                      href={articlesHref({ category: article.category.slug })}
-                      className="text-muted"
-                    >
-                      {article.category.name}
-                    </Link>
-                  ) : (
-                    <span className="text-muted">none</span>
-                  )}
-                </td>
-                <td>
-                  {article.tags.length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {article.tags.map(({ tag: articleTag }) => (
-                        <Link
-                          key={articleTag.id}
-                          className="ui-chip hover:no-underline"
-                          href={articlesHref({ tag: articleTag.slug })}
-                        >
-                          {articleTag.name}
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-muted">none</span>
-                  )}
-                </td>
-                <td>
-                  <Link
-                    className="ui-chip hover:no-underline"
-                    href={articlesHref({ status: article.status })}
-                  >
-                    {article.status.toLowerCase()}
-                  </Link>
-                </td>
-                <td className="text-[12px] text-muted">{formatDate(article.updatedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </DataTable>
+        <IndexList ordered aria-label="pages">
+          {articles.map((article) => (
+            <IndexRow
+              key={article.id}
+              href={`/articles/${article.slug}`}
+              title={article.title}
+              detail={article.excerpt}
+              meta={<>
+                {article.category && (
+                  <Link href={articlesHref({ category: article.category.slug })}>{article.category.name}</Link>
+                )}
+                {article.tags.map(({ tag }) => <Link key={tag.id} href={articlesHref({ tag: tag.slug })}>#{tag.name}</Link>)}
+                {canViewDrafts && <Link href={articlesHref({ status: article.status })}>{article.status}</Link>}
+                <time dateTime={article.updatedAt.toISOString()}>{formatDate(article.updatedAt)}</time>
+              </>}
+            />
+          ))}
+        </IndexList>
       )}
 
       {totalPages > 1 ? (

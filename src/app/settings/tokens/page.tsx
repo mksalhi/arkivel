@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useToast } from "@/components/Toast";
-import { Button, CodeBlock, EmptyState, Field, Input, LoadingState, Page, PageHeader, Select } from "@/components/ui";
+import { Button, CodeBlock, EmptyState, Field, IndexList, IndexRow, InlineCode, Input, LoadingState, Notice, Page, PageHeader, Select } from "@/components/ui";
 import type { ApiTokenSummary } from "@/lib/api-tokens";
 import { TRAIL_ROOTS } from "@/lib/trail";
 
@@ -85,12 +85,12 @@ export default function TokensPage() {
     <Page trail={TRAIL} width="narrow">
       <PageHeader
         title="api tokens"
-        description="personal access tokens let scripts and other apps use the api as you, with your role. send one as an authorization: bearer header."
+        description="give scripts and apps access to the api with your account permissions."
       />
 
-      <form onSubmit={create} className="space-y-3 max-w-sm">
-        <Field htmlFor="token-name" label="name" hint="what will use it, so you know which one to revoke later.">
-          <Input id="token-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="homelab dashboard" />
+      <form onSubmit={create} className="grid items-start gap-3 sm:grid-cols-[1fr_10rem]">
+        <Field htmlFor="token-name" label="name" hint="name the script or app that will use this token.">
+          <Input id="token-name" aria-describedby="token-name-hint" value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="homelab dashboard" />
         </Field>
         <Field htmlFor="token-expiry" label="expires">
           <Select id="token-expiry" value={expiry} onChange={(event) => setExpiry(event.target.value)}>
@@ -99,20 +99,20 @@ export default function TokensPage() {
             ))}
           </Select>
         </Field>
-        {error && <p className="ui-field-error" role="alert">{error}</p>}
-        <Button type="submit" variant="primary" disabled={creating}>{creating ? "creating…" : "create token"}</Button>
+        {error && <p className="ui-field-error col-span-full" role="alert">{error}</p>}
+        <Button type="submit" variant="primary" className="col-span-full justify-self-start" disabled={creating}>{creating ? "creating…" : "create token"}</Button>
       </form>
 
       {fresh && (
-        <section className="wiki-notice space-y-2" aria-live="polite">
+        <Notice className="space-y-2" aria-live="polite">
           <p className="font-semibold">copy your new token for {fresh.name} now. it is shown once.</p>
           <CodeBlock><code>{fresh.token}</code></CodeBlock>
           <div className="flex gap-2">
             <Button onClick={copy}>copy token</Button>
             <Button onClick={() => setFresh(null)}>done</Button>
           </div>
-          <p className="ui-muted">example: <code className="ui-inline-code">curl -H &quot;Authorization: Bearer {fresh.token.slice(0, 12)}…&quot; {typeof window !== "undefined" ? window.location.origin : ""}/api/v1/articles</code></p>
-        </section>
+          <p className="ui-muted wrap-anywhere"><InlineCode>curl -H &quot;Authorization: Bearer {fresh.token.slice(0, 12)}…&quot; {typeof window !== "undefined" ? window.location.origin : ""}/api/v1/articles</InlineCode></p>
+        </Notice>
       )}
 
       {loading ? (
@@ -120,21 +120,24 @@ export default function TokensPage() {
       ) : tokens.length === 0 ? (
         <EmptyState title="no tokens yet" description="create one above to use the api from a script or another app." />
       ) : (
-        <ul className="wiki-compact-list" aria-label="your api tokens">
+        <IndexList aria-label="your api tokens">
           {tokens.map((token) => (
-            <li key={token.id} className="wiki-compact-list-item flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="wiki-compact-list-title">{token.name}</div>
-                <div className="text-[12px] text-muted">
-                  <code className="ui-inline-code">{token.prefix}…</code> · created {when(token.createdAt, "")} · last used {when(token.lastUsedAt, "never")} · expires {when(token.expiresAt, "never")}
-                </div>
-              </div>
-              <Button variant="danger" onClick={() => revoke(token)} disabled={revoking === token.id}>
-                {revoking === token.id ? "revoking…" : "revoke"}
-              </Button>
-            </li>
+            <IndexRow
+              key={token.id}
+              title={token.name}
+              detail={
+                <>
+                  <InlineCode>{token.prefix}…</InlineCode> · created {when(token.createdAt, "")} · last used {when(token.lastUsedAt, "never")} · expires {when(token.expiresAt, "never")}
+                </>
+              }
+              meta={
+                <Button variant="danger" aria-label={`revoke ${token.name}`} onClick={() => revoke(token)} disabled={revoking === token.id}>
+                  {revoking === token.id ? "revoking…" : "revoke"}
+                </Button>
+              }
+            />
           ))}
-        </ul>
+        </IndexList>
       )}
     </Page>
   );
