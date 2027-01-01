@@ -7,6 +7,7 @@ const coreRoutes = [
   "/search",
   "/articles",
   "/categories",
+  "/categories/architecture",
   "/tags",
   "/recent-changes",
   "/help",
@@ -79,4 +80,44 @@ test("Folio switches between browsing and a focused reader with the keyboard", a
   await expect(page).toHaveURL(/\/articles$/);
   await expect(directory).toBeHidden();
   await expect(navigation).toBeVisible();
+});
+
+test("Folio opens a space as a book and keeps the reading order in list view", async ({ page, isMobile }) => {
+  test.skip(!folio);
+  await page.goto("/categories/architecture");
+  const pages = page.getByRole("list", { name: /^\d+ pages$/ });
+  const entries = pages.getByRole("listitem");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "engineering", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute("aria-pressed", "true");
+  const links = pages.getByRole("link");
+  const order = await links.allTextContents();
+  const firstRow = () => entries.evaluateAll(nodes => nodes.slice(0, 2).map(el => el.getBoundingClientRect().top));
+  const grid = await firstRow();
+  expect(grid[0] === grid[1]).toBe(!isMobile);
+
+  await page.getByRole("button", { name: "List view" }).click();
+  const list = await firstRow();
+  expect(list[1]).toBeGreaterThan(list[0]);
+  await expect(links).toHaveText(order);
+  await page.goto("/categories/decisions");
+  await page.getByRole("link", { name: "Start reading" }).click();
+  await expect(page).toHaveURL(/\/articles\/architecture-decisions$/);
+});
+
+test("Folio filters the library and lets readers clear the selection", async ({ page }) => {
+  test.skip(!folio);
+  await page.goto("/articles");
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Page filters" });
+  await filters.click();
+  await sheet.getByLabel("space", { exact: true }).selectOption("decisions");
+  await sheet.getByRole("button", { name: "Apply filters" }).click();
+  await expect(sheet).toBeHidden();
+  const entries = page.getByRole("list", { name: "pages", exact: true }).getByRole("listitem");
+  await expect(entries).toHaveCount(1);
+  await expect(entries).toContainText("architecture decisions");
+  await filters.click();
+  await sheet.getByRole("link", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/articles$/);
+  await expect(entries.nth(1)).toBeVisible();
 });
