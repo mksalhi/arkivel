@@ -39,10 +39,10 @@ export function AuthFormShell({
 }: AuthFormShellProps) {
   const { title, trail } = AUTH_PAGES[mode];
   return (
-    <Page trail={trail}>
+    <Page trail={trail} width="narrow" className="account-page">
       <PageHeader title={title} />
-      <div className="max-w-sm">
-        <form onSubmit={onSubmit} className="space-y-3">
+      <div>
+        <form onSubmit={onSubmit} className="grid gap-4">
           {children}
 
           {error && <p className="text-[12px] text-danger" role="alert">{error}</p>}
@@ -51,7 +51,7 @@ export function AuthFormShell({
             type="submit"
             disabled={loading}
             variant="primary"
-            className="disabled:opacity-50"
+            aria-busy={loading}
           >
             {loading ? loadingLabel : submitLabel}
           </Button>
