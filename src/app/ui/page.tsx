@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Folder } from "lucide-react";
 import {
   CardGrid, CardLink, Chip, CodeBlock, IndexList, IndexRow, InlineCode,
-  Page, PageHeader, Section,
+  Page, PageHeader, PageShelf, Section,
 } from "@/components/ui";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import Examples, { CoverExample, SkinExample, TableExample } from "./Examples";
@@ -34,6 +34,13 @@ export default function ComponentLibrary() {
         </ul>
       </Section>
       <Examples />
+      <PageShelf title="Page previews" label="Library pages">
+        <IndexRow title="Writing and editing" href="/help" detail="Open a blank page, link related notes and recover an older draft." />
+        <IndexRow title="Library tools" href="/features" detail="Explore the capabilities available in this workspace." />
+      </PageShelf>
+      <CodeBlock>{`<PageShelf title="Contents" label="pages">
+  {pages.map((page, index) => <PagePreview key={page.slug} page={page} number={index + 1} />)}
+</PageShelf>`}</CodeBlock>
       <Section title="page index">
         <IndexList>
           <IndexRow title="all pages" detail="find a page by space or tag" icon={<BookOpen size={17} />} href="/articles" />

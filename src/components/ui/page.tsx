@@ -117,6 +117,13 @@ export function PageHeader({
   );
 }
 
+export function IndexList({
+  ordered, className, ...props
+}: HTMLAttributes<HTMLElement> & { ordered?: boolean }) {
+  const List = ordered ? "ol" : "ul";
+  return <List className={clsx("ui-index", className)} {...props} />;
+}
+
 type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   actions?: ReactNode;
   title?: ReactNode;

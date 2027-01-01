@@ -1,22 +1,18 @@
 import Link, { type LinkProps } from "next/link";
 import clsx from "clsx";
 import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+import { formatDate } from "@/lib/utils";
+import { jacketFor } from "./BookCover";
 
 export { default as BookCover, jacketFor } from "./BookCover";
+export { default as PageShelf } from "./PageShelf";
 export { default as Sheet } from "./Sheet";
 export { default as SkinPicker } from "./SkinPicker";
-export { Page, PageHeader, Section, SectionPanel } from "./page";
+export { IndexList, Page, PageHeader, Section, SectionPanel } from "./page";
 export {
   Button, Dropdown, DropdownItem, DropdownLink, Field, FilterGroup, IconButton, Input, LinkButton,
   Select, SkinChoices, Textarea, ToggleSwitch,
 } from "./controls";
-
-export function IndexList({
-  ordered, className, ...props
-}: HTMLAttributes<HTMLElement> & { ordered?: boolean }) {
-  const List = ordered ? "ol" : "ul";
-  return <List className={clsx("ui-index", className)} {...props} />;
-}
 
 type IndexRowProps = {
   href?: string;
@@ -37,6 +33,43 @@ export function IndexRow({ href, title, detail, icon, meta }: IndexRowProps) {
       </div>
       {meta && <div className="ui-index-meta">{meta}</div>}
     </li>
+  );
+}
+
+type PagePreviewProps = {
+  page: {
+    slug: string;
+    title: string;
+    excerpt: string | null;
+    updatedAt: Date;
+    category?: { name: string; slug: string } | null;
+    isPinned?: boolean;
+  };
+  number?: number;
+  spaceHref?: string;
+  children?: ReactNode;
+};
+
+export function PagePreview({ page, number, spaceHref, children }: PagePreviewProps) {
+  const { slug, title, excerpt, updatedAt, category, isPinned } = page;
+  return (
+    <IndexRow
+      href={`/articles/${encodeURIComponent(slug)}`}
+      title={title}
+      icon={number !== undefined && <span className="page-number">{String(number).padStart(2, "0")}</span>}
+      detail={excerpt}
+      meta={<>
+        {isPinned && <Chip>Pinned</Chip>}
+        {category && (
+          <Link href={spaceHref ?? `/categories/${encodeURIComponent(category.slug)}`}>
+            <span className="library-dot" style={{ background: jacketFor(category.slug).paper }} />
+            {category.name}
+          </Link>
+        )}
+        {children}
+        <time dateTime={updatedAt.toISOString()}>{formatDate(updatedAt, "short")}</time>
+      </>}
+    />
   );
 }
 

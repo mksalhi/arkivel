@@ -1,8 +1,8 @@
 import Form from "next/form";
 import Link from "next/link";
-import { FileText, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import DiscoverPage from "@/components/media/pages/DiscoverPage";
-import { Button, EmptyState, IndexList, IndexRow, Input, Page, PageHeader, Section } from "@/components/ui";
+import { Button, EmptyState, Input, Page, PageHeader, PagePreview, PageShelf } from "@/components/ui";
 import { searchArticles } from "@/lib/article-search";
 import { TRAIL_ROOTS } from "@/lib/trail";
 import { plural } from "@/lib/utils";
@@ -40,23 +40,16 @@ export default async function SearchPage({ searchParams }: {
       ) : results.length === 0 ? (
         <EmptyState role="status" title={`no pages found for “${query}”`} description="try a shorter phrase or a different spelling." />
       ) : (
-        <Section title={<span role="status">{plural(results.length, "result", "results")}</span>}>
-          <IndexList ordered aria-label={`search results for ${query}`}>
-            {results.map(({ id, slug, title, highlightedExcerpt, category, tags }) => (
-              <IndexRow
-                key={id}
-                href={`/articles/${slug}`}
-                title={title}
-                icon={<FileText size={17} />}
-                detail={highlightedExcerpt}
-                meta={<>
-                  {category && <Link href={`/categories/${category.slug}`}>{category.name}</Link>}
-                  {tags.map(({ tag }) => <Link key={tag.id} href={`/tags/${tag.slug}`}>#{tag.name}</Link>)}
-                </>}
-              />
-            ))}
-          </IndexList>
-        </Section>
+        <PageShelf
+          title={<span role="status">{plural(results.length, "result", "results")}</span>}
+          label={`search results for ${query}`}
+        >
+          {results.map(article => (
+            <PagePreview key={article.id} page={{ ...article, excerpt: article.highlightedExcerpt }}>
+              {article.tags.map(({ tag }) => <Link key={tag.id} href={`/tags/${tag.slug}`}>#{tag.name}</Link>)}
+            </PagePreview>
+          ))}
+        </PageShelf>
       )}
     </Page>
   );

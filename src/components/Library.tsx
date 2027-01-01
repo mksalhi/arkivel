@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, FileText, LayoutGrid, List, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { useSkin } from "@/components/SkinContext";
 import { SpaceLink } from "@/components/SpaceDirectory";
-import { EmptyState, IconButton, IndexList, IndexRow, LinkButton, Page, PageHeader, Section, jacketFor } from "@/components/ui";
+import { EmptyState, LinkButton, Page, PageHeader, PagePreview, PageShelf, Section } from "@/components/ui";
 import { config } from "@/lib/config";
 import { TRAIL_ROOTS } from "@/lib/trail";
-import { formatDate, plural } from "@/lib/utils";
+import { plural } from "@/lib/utils";
 
 type Space = { slug: string; name: string };
 type LibraryProps = {
@@ -20,7 +19,6 @@ type LibraryProps = {
 
 export default function Library({ articles, spaces, total, admin }: LibraryProps) {
   const folio = useSkin() === "folio";
-  const [grid, setGrid] = useState(true);
   const create = admin && (
     <LinkButton href="/articles/new" variant="primary">
       <Plus size={17} aria-hidden /> New page
@@ -44,35 +42,14 @@ export default function Library({ articles, spaces, total, admin }: LibraryProps
         </Section>
       )}
       {articles.length ? (
-        <Section title={folio ? "Recent pages" : "recently updated"} aria-label="recently updated" actions={<>
-          {folio && <div role="group" className="library-switch" aria-label="Page layout">
-            <IconButton label="Grid view" aria-pressed={grid} onClick={() => setGrid(true)}><LayoutGrid aria-hidden /></IconButton>
-            <IconButton label="List view" aria-pressed={!grid} onClick={() => setGrid(false)}><List aria-hidden /></IconButton>
-          </div>}
+        <PageShelf label="recently updated" title={folio ? "Recent pages" : "recently updated"} actions={<>
           <Link href="/articles" className={folio ? "library-all" : "ui-section-link"}>
             {folio ? "All pages" : plural(total, "page", "pages")} <ArrowRight size={16} aria-hidden />
           </Link>
           {folio && !spaces.length && create}
         </>}>
-          <IndexList ordered className={folio && grid ? "library-grid" : undefined}>
-            {articles.map(({ id, slug, title, excerpt, category, updatedAt }) => (
-              <IndexRow
-                key={id}
-                href={`/articles/${slug}`}
-                title={title}
-                icon={!folio && <FileText size={17} />}
-                detail={excerpt}
-                meta={<>
-                  {category && <Link href={`/categories/${category.slug}`}>
-                    {folio && <span className="library-dot" style={{ background: jacketFor(category.slug).paper }} />}
-                    {category.name}
-                  </Link>}
-                  <time dateTime={updatedAt.toISOString()}>{formatDate(updatedAt, "short")}</time>
-                </>}
-              />
-            ))}
-          </IndexList>
-        </Section>
+          {articles.map(article => <PagePreview key={article.id} page={article} />)}
+        </PageShelf>
       ) : (
         <EmptyState
           title="No published pages yet"
