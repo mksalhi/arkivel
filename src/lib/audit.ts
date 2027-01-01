@@ -22,6 +22,7 @@ export type AuditAction =
   | "collection.view.delete"
   | "export.create"
   | "kit.apply"
+  | "preset.apply"
   | "revision.revert"
   | "user.delete"
   | "user.role_change";

@@ -70,6 +70,27 @@
     ]
   },
   {
+    "route": "/api/admin/setup",
+    "methods": [
+      {
+        "method": "GET",
+        "summary": "The deployment, effective modules and additive previews for each preset."
+      },
+      {
+        "method": "POST",
+        "summary": "Apply a preview from GET with optional sample items. Never switches the shell or disables modules."
+      },
+      {
+        "method": "PUT",
+        "summary": "Save the requested module IDs, excluding any additions forced by the shell."
+      },
+      {
+        "method": "DELETE",
+        "summary": "Reset the module override to the deployment defaults. Collections are untouched."
+      }
+    ]
+  },
+  {
     "route": "/api/articles",
     "methods": [
       {
