@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import { EmptyState, FilterGroup, LoadingState, Page, PageHeader, StatCard, StatGrid } from "@/components/ui";
+import { SignInPage } from "@/components/SignInPage";
+import { useAdmin, useLoggedIn } from "@/components/AdminContext";
+import {
+  Chip, EmptyState, IndexList, IndexRow, LinkButton, LoadingState, Page, PageHeader,
+  Section, Select, StatCard, StatGrid,
+} from "@/components/ui";
 import { TRAIL_ROOTS, type TrailItem } from "@/lib/trail";
 
-const trail: TrailItem[] = [TRAIL_ROOTS.reference, { label: "health" }];
+const trail: TrailItem[] = [TRAIL_ROOTS.reference, { label: "Health" }];
 
 type ArticleIssue = {
   slug: string;
   title: string;
   category: string | null;
   status: string;
-  updatedAt: string;
   issues: string[];
 };
 
@@ -29,182 +32,92 @@ type HealthData = {
   articleIssues: ArticleIssue[];
 };
 
-const SCORE_COLOR = (score: number) => {
-  if (score >= 80) return "text-success";
-  if (score >= 40) return "text-warning";
-  return "text-danger";
-};
-
-const SCORE_LABEL = (score: number) => {
-  if (score >= 80) return "healthy";
-  if (score >= 60) return "fair";
-  if (score >= 40) return "needs work";
-  return "critical";
-};
-
-type Stat = { label: string; value: number; desc: string; color: string };
+function scoreLabel(score: number) {
+  if (score >= 80) return "Healthy";
+  if (score >= 60) return "Fair";
+  if (score >= 40) return "Needs work";
+  return "Critical";
+}
 
 export default function WikiHealthPage() {
+  const loggedIn = useLoggedIn();
+  const admin = useAdmin();
   const [data, setData] = useState<HealthData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<string>("all");
+  const [failed, setFailed] = useState(false);
+  const [filter, setFilter] = useState("");
 
   useEffect(() => {
+    if (!loggedIn) return;
     fetch("/api/health/wiki")
-      .then((r) => r.json())
-      .then((d: HealthData) => {
-        setData(d);
-        setLoading(false);
-      });
-  }, []);
+      .then(response => {
+        if (!response.ok) throw new Error("Could not load health report");
+        return response.json();
+      })
+      .then(setData)
+      .catch(() => setFailed(true));
+  }, [loggedIn]);
 
-  if (loading) {
-    return (
-      <Page trail={trail}>
-        <PageHeader kicker="reference" title="wiki health" />
-        <LoadingState label="loading…" />
-      </Page>
-    );
-  }
-
+  if (!loggedIn) return <SignInPage trail={trail} />;
   if (!data) {
     return (
       <Page trail={trail}>
-        <PageHeader kicker="reference" title="wiki health" />
-        <EmptyState title="failed to load health data." />
+        <PageHeader title="Wiki health" />
+        {failed ? (
+          <EmptyState role="alert" title="Couldn’t load the health report" description="Check your connection and reload the page." />
+        ) : <LoadingState label="Checking pages…" />}
       </Page>
     );
   }
 
-  const stats: Stat[] = [
-    { label: "stubs", value: data.stubs, desc: "< 100 words", color: "text-danger" },
-    { label: "outdated", value: data.outdated, desc: "1+ year old", color: "text-warning" },
-    { label: "no excerpt", value: data.noExcerpt, desc: "missing summary", color: "text-warning" },
-    { label: "no category", value: data.noCategory, desc: "uncategorized", color: "text-chart-5" },
-    { label: "no tags", value: data.noTags, desc: "untagged", color: "text-chart-1" },
-    { label: "broken links", value: data.brokenLinks, desc: "dead wiki links", color: "text-danger" },
-    { label: "very long", value: data.longArticles, desc: "> 5000 words", color: "text-muted" },
+  const stats = [
+    { label: "Stubs", value: data.stubs, detail: "Under 100 words", match: "Stub" },
+    { label: "Outdated", value: data.outdated, detail: "Over a year old", match: "year" },
+    { label: "No excerpt", value: data.noExcerpt, detail: "Missing summary", match: "Missing excerpt" },
+    { label: "No space", value: data.noCategory, detail: "Uncategorized", match: "No category" },
+    { label: "No tags", value: data.noTags, detail: "Untagged pages", match: "No tags" },
+    { label: "Broken links", value: data.brokenLinks, detail: "Missing pages", match: "broken wiki" },
+    { label: "Very long", value: data.longArticles, detail: "Over 5,000 words", match: "Very long" },
   ];
-
-  const FILTERS = [
-    { value: "all", label: "all issues" },
-    { value: "Stub", label: "stubs" },
-    { value: "Outdated", label: "outdated" },
-    { value: "excerpt", label: "no excerpt" },
-    { value: "category", label: "no category" },
-    { value: "tags", label: "no tags" },
-    { value: "broken", label: "broken links" },
-    { value: "long", label: "very long" },
-  ];
-
-  const filtered =
-    filter === "all"
-      ? data.articleIssues
-      : data.articleIssues.filter((a) =>
-          a.issues.some((i) => i.toLowerCase().includes(filter.toLowerCase()))
-        );
+  const filtered = data.articleIssues.filter(page => page.issues.some(issue => issue.includes(filter)));
 
   return (
-    <Page trail={trail}>
+    <Page trail={trail} className="wiki-health">
       <PageHeader
-        kicker="reference"
-        title="wiki health"
-        description={`quality audit across ${data.total} articles. fix issues to improve your wiki's health score.`}
+        title="Wiki health"
+        description={`Pages to review · ${data.articleIssues.length} of ${data.total}`}
       />
-
-      {/* Score */}
-      <div className="flex items-center gap-6 mb-6 p-4 bg-surface border border-border rounded">
-        <div className="text-center">
-          <p className={`text-5xl font-bold tabular-nums ${SCORE_COLOR(data.healthScore)}`}>
-            {data.healthScore}
-          </p>
-          <p className={`text-[12px] font-semibold mt-1 ${SCORE_COLOR(data.healthScore)}`}>
-            {SCORE_LABEL(data.healthScore)}
-          </p>
-        </div>
-        <div className="flex-1">
-          <div className="h-3 bg-surface-hover rounded-full overflow-hidden border border-border">
-            <div
-              className={`h-full rounded-full transition-all ${
-                data.healthScore >= 80
-                  ? "bg-success"
-                  : data.healthScore >= 40
-                  ? "bg-warning"
-                  : "bg-danger"
-              }`}
-              style={{ width: `${data.healthScore}%` }}
-            />
-          </div>
-          <p className="text-[11px] text-muted mt-2">
-            {data.articleIssues.length} of {data.total} articles have at least one issue
-          </p>
-        </div>
-      </div>
-
-      {/* Stats grid */}
-      <StatGrid className="mb-6">
-        {stats.map((s) => (
-          <StatCard
-            key={s.label}
-            label={s.label}
-            value={<span className={s.color}>{s.value}</span>}
-            detail={s.desc}
-          />
-        ))}
+      <StatGrid>
+        <StatCard label="Health score" value={`${data.healthScore}%`} detail={scoreLabel(data.healthScore)} />
+        {stats.map(stat => <StatCard key={stat.label} label={stat.label} value={stat.value} detail={stat.detail} />)}
       </StatGrid>
-
-      {/* Filter */}
-      <FilterGroup label="health issue filters" options={FILTERS} value={filter} onChange={setFilter} />
-
-      {/* Article list */}
-      {filtered.length === 0 ? (
-        <EmptyState title="no issues found" description="no issues found for this filter." />
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((a) => (
-            <div key={a.slug} className="bg-surface border border-border rounded p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Link
-                      href={`/articles/${a.slug}`}
-                      className="text-[13px] font-semibold text-heading hover:underline"
-                    >
-                      {a.title}
-                    </Link>
-                    {a.category && (
-                      <span className="text-[10px] text-muted bg-surface-hover border border-border px-1.5 py-0.5 rounded">
-                        {a.category}
-                      </span>
-                    )}
-                    {a.status !== "published" && (
-                      <span className="text-[10px] text-warning bg-warning-soft border border-warning-border px-1.5 py-0.5 rounded capitalize">
-                        {a.status}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-1.5">
-                    {a.issues.map((issue, i) => (
-                      <span
-                        key={i}
-                        className="text-[10px] bg-danger-soft text-danger border border-danger-border px-1.5 py-0.5 rounded"
-                      >
-                        {issue}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <Link
-                  href={`/articles/${a.slug}/edit`}
-                  className="inline-flex flex-shrink-0 items-center h-6 px-2 text-[11px] border border-border rounded text-muted hover:text-foreground hover:bg-surface-hover transition-colors pointer-coarse:h-9 pointer-coarse:px-3"
-                >
-                  fix
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <Section title="Pages to review" actions={
+        <Select aria-label="Filter issues" value={filter} onChange={event => setFilter(event.target.value)}>
+          <option value="">All issues</option>
+          {stats.map(stat => <option key={stat.label} value={stat.match}>{stat.label}</option>)}
+        </Select>
+      }>
+        {filtered.length === 0 ? (
+          <EmptyState title="No issues found" description={filter && "Try a different filter to see other pages."} />
+        ) : (
+          <IndexList>
+            {filtered.map(page => (
+              <IndexRow
+                key={page.slug}
+                title={page.title}
+                href={`/articles/${encodeURIComponent(page.slug)}`}
+                detail={page.issues.join(" · ")}
+                meta={<>
+                  {page.category}
+                  {page.status !== "published" && <Chip tone="warning">{page.status}</Chip>}
+                  {admin && (
+                    <LinkButton href={`/articles/${encodeURIComponent(page.slug)}/edit`} aria-label={`Edit ${page.title}`}>Edit</LinkButton>
+                  )}
+                </>}
+              />
+            ))}
+          </IndexList>
+        )}
+      </Section>
     </Page>
   );
 }
